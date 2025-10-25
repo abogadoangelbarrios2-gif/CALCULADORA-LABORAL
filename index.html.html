@@ -1,0 +1,2693 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cálculo de Prestaciones Sociales - Venezuela</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <script src="tasas.js"></script>
+    <style>
+        /* --- Estilos Generales --- */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f4f7f6;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        /* --- Contenedor Principal de la Calculadora --- */
+        .calculator-container {
+            width: 100%;
+            max-width: 1100px;
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 77, 64, 0.1);
+            overflow: hidden;
+            border: 1px solid #e0e0e0;
+        }
+
+        /* --- Encabezado --- */
+        header {
+            background-color: #004d40;
+            color: #ffffff;
+            padding: 20px 25px;
+            border-bottom: 4px solid #00796b;
+        }
+
+        header h1 {
+            margin: 0;
+            font-size: 1.8em;
+            display: flex;
+            align-items: center;
+        }
+
+        header h1 .fa-scale-balanced {
+            margin-right: 15px;
+            font-size: 1.2em;
+        }
+
+        /* --- Cuerpo del Formulario --- */
+        .form-body {
+            padding: 25px;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+        }
+
+        .form-column {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        /* --- Tarjetas de Sección --- */
+        .card {
+            background-color: #fdfdfd;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 20px;
+            height: fit-content;
+        }
+
+        .card h2, .card h3 {
+            font-size: 1.3em;
+            color: #004d40;
+            margin-top: 0;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 10px;
+        }
+        
+        .card h3 { 
+            font-size: 1.1em;
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        /* --- Resumen de Reporte (Nueva Clase) --- */
+        .report-summary-card {
+            display: none; /* Oculto por defecto */
+            border-color: #00796b;
+            background-color: #f8fdfd;
+        }
+        
+        .report-summary-card h2 {
+            color: #00796b;
+        }
+        
+        /* FIX DE OVERFLOW: Permite desplazamiento horizontal en la tabla si es muy ancha */
+        .report-summary-card {
+            overflow-x: auto; 
+        }
+        
+        .report-summary-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .report-summary-table th, .report-summary-table td {
+            text-align: left;
+            padding: 6px 4px; /* Padding reducido */
+            border-bottom: 1px solid #eee;
+            font-size: 0.85em; /* Fuente reducida para caber */
+            font-family: 'Courier New', Courier, monospace; /* Mejor para números */
+            white-space: nowrap; /* Fuerza que no haya salto de línea */
+        }
+        .report-summary-table th {
+            background-color: #f0fafa;
+            font-weight: 600;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+        
+        /* Estilos para la tabla simple de datos del trabajador */
+        .report-data-list {
+             font-size: 0.95em;
+             padding-left: 0; /* Quitar padding de la lista */
+        }
+        .report-data-list li {
+            list-style: none;
+            padding: 5px 0;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid #eee;
+        }
+         .report-data-list strong {
+            color: #333;
+            margin-right: 10px;
+        }
+        .report-data-list span {
+            color: #004d40;
+            font-weight: 600;
+            text-align: right;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        .report-data-list .note {
+            font-size: 0.85em;
+            color: #555;
+            font-weight: normal;
+            text-align: left;
+            border-top: 1px solid #eee;
+            padding-top: 8px;
+            margin-top: 8px;
+        }
+
+
+        /* --- Grupos de Formulario --- */
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            margin-bottom: 15px;
+        }
+        
+        .form-group.inline-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+        
+        .form-group.tri-group { 
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+        }
+
+        /* --- NUEVO: Estilo para el display de tiempo de servicio --- */
+        .time-service-display {
+            font-style: italic;
+            color: #00796b;
+            font-weight: 600;
+            text-align: center;
+            margin-top: 10px;
+            font-size: 0.95em;
+        }
+
+
+        .form-group label {
+            font-weight: 600;
+            margin-bottom: 6px;
+            font-size: 0.95em;
+            color: #444;
+        }
+
+        .form-group input[type="text"],
+        .form-group input[type="number"],
+        .form-group input[type="date"],
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 1em;
+            background-color: #fdfdfd;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        
+        .dynamic-row select,
+        .dynamic-row input {
+            padding: 8px;
+            font-size: 0.9em;
+            width: 100%;
+            box-sizing: border-box; 
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            background-color: #fdfdfd;
+        }
+
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .dynamic-row select:focus,
+        .dynamic-row input:focus {
+            outline: none;
+            border-color: #00796b;
+            box-shadow: 0 0 0 2px rgba(0, 121, 107, 0.2);
+        }
+
+        /* --- Estilos de Modos (Fijo vs Variable) --- */
+        .modo-fijo, .modo-variable {
+            display: flex; 
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .form-group.modo-fijo, .form-group.modo-variable {
+             display: flex;
+        }
+
+        .modo-variable { display: none; }
+        .form-group.modo-variable { display: none; }
+        .card.modo-fijo { display: flex; } 
+        .card.modo-variable { display: none; }
+
+
+        /* --- Historial de Salarios / Listas Dinámicas --- */
+        .dynamic-list-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .dynamic-list-header h2 {
+            margin: 0;
+            border: none;
+            padding: 0;
+        }
+
+        .dynamic-list-container {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            max-height: 250px;
+            overflow-y: auto;
+            padding: 5px;
+            border: 1px solid #eee;
+            border-radius: 6px;
+        }
+        
+        .dynamic-row {
+            display: grid;
+            gap: 10px;
+            align-items: center;
+            border: 1px solid #f0f0f0;
+            padding: 10px;
+            border-radius: 6px;
+        }
+        
+        .salario-inputs-wrapper,
+        .beneficio-inputs-wrapper,
+        .deuda-inputs-wrapper,
+        .anticipo-inputs-wrapper { 
+             display: grid;
+             grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+             gap: 10px; 
+        }
+
+        .salario-periodo-row,
+        .beneficio-pendiente-row,
+        .deuda-adicional-row,
+        .anticipo-row { 
+            grid-template-columns: 1fr 40px; 
+            gap: 15px; 
+        }
+
+        .salario-promedio-row {
+             grid-template-columns: 1fr 40px;
+        }
+
+        .dynamic-row .form-group {
+            margin-bottom: 0; 
+        }
+        
+        .dynamic-row label {
+            font-size: 0.85em;
+            margin-bottom: 4px;
+        }
+        
+        .btn-remove-row {
+            background-color: #ef5350;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 1.1em;
+            line-height: 30px;
+            text-align: center;
+            align-self: center; 
+            margin-top: 0; 
+        }
+        
+        .btn-add {
+            background-color: #00796b;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 8px 12px;
+            font-size: 0.9em;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        
+        .btn-add:hover {
+            background-color: #00695c;
+        }
+
+
+        /* --- Columna de Resultados --- */
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            font-size: 0.95em;
+        }
+        
+        #pendientes-results-table,
+        #deudas-results-table,
+        #anticipos-results-table,
+        #intereses-results-table,
+        #antiguedad-results-table { /* IDs de tablas de detalle */
+            font-size: 0.9em;
+            margin-bottom: 25px;
+        }
+
+        #pendientes-results-table th, #pendientes-results-table td,
+        #deudas-results-table th, #deudas-results-table td,
+        #anticipos-results-table th, #anticipos-results-table td,
+        #intereses-results-table th, #intereses-results-table td,
+        #antiguedad-results-table th, #antiguedad-results-table td {
+             padding: 8px 10px;
+        }
+
+        .results-table th, .results-table td {
+            padding: 10px 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .results-table td:last-child {
+            text-align: right;
+            font-weight: 500;
+            font-family: 'Courier New', Courier, monospace;
+        }
+        
+        #bases-calculo-table td {
+            text-align: right;
+            font-weight: 700;
+            font-family: 'Courier New', Courier, monospace;
+            color: #004d40;
+        }
+        
+        .results-table .total-antiguedad-row td {
+            font-weight: 700;
+            color: #004d40;
+            border-top: 2px solid #ccc;
+            background-color: #f9f9f9;
+        }
+        
+        .results-table .total-pendientes-row td,
+        .results-table .total-deudas-row td, 
+        .results-table .despido-row td {
+            font-weight: 600;
+            color: #b71c1c;
+            background-color: #fef5f5;
+        }
+
+        .results-table .total-anticipos-row td {
+            font-weight: 600;
+            color: #1a237e;
+            background-color: #f5f5fe;
+        }
+
+        .results-table th {
+            background-color: #f9f9f9;
+            font-weight: 600;
+        }
+
+        /* NUEVO: Detalle de Fracciones */
+        .fraction-detail { display: none; }
+
+
+        .total-section {
+            background-color: #f4f7f6;
+            border-radius: 8px;
+            padding: 20px;
+            text-align: right;
+            border: 1px solid #e0e0e0;
+        }
+
+        .total-section h3 {
+            margin: 0 0 10px 0;
+            font-size: 1.1em;
+            color: #555;
+            font-weight: 600;
+        }
+
+        .total-section .total-amount {
+            font-size: 2.2em;
+            font-weight: 700;
+            color: #004d40;
+        }
+
+        /* --- Botones de Acción --- */
+        .form-actions {
+            grid-column: 1 / -1;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            padding-top: 20px;
+            border-top: 1px solid #eee;
+            margin-top: 10px;
+        }
+
+        .btn {
+            padding: 12px 20px;
+            font-size: 1.1em;
+            font-weight: 600;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        .btn-primary {
+            background-color: #00796b;
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #00695c;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background-color: #e0e0e0;
+            color: #333;
+        }
+        
+        .btn-secondary:hover {
+            background-color: #d5d5d5;
+            transform: translateY(-1px);
+        }
+        
+        .btn-pdf { /* Nuevo estilo para botón de PDF */
+            background-color: #b71c1c; /* Rojo oscuro */
+            color: white;
+        }
+        .btn-pdf:hover {
+            background-color: #a31818;
+            transform: translateY(-1px);
+        }
+
+        /* --- Barra de Estado --- */
+        .status-bar {
+            background-color: #f9f9f9;
+            color: #555;
+            padding: 12px 25px;
+            font-size: 0.9em;
+            border-top: 1px solid #e0e0e0;
+            text-align: center;
+        }
+        
+        /* ---------------------------------------------------- */
+        /* --- ESTILOS DE IMPRESIÓN (PARA PDF PROFESIONAL) --- */
+        /* ---------------------------------------------------- */
+        @media print {
+            body {
+                padding: 0;
+                margin: 0;
+                background-color: #ffffff;
+                font-size: 10pt; /* Reducido para que quepa más */
+                word-wrap: break-word;
+                overflow-wrap: break-word;
+            }
+            
+            .calculator-container {
+                box-shadow: none;
+                border: none;
+                width: 100%;
+                max-width: 100%;
+                border-radius: 0;
+            }
+            
+            /* Ocultar elementos de la interfaz */
+            header,
+            .form-body > .form-column:nth-child(1),
+            .form-body > .form-column:nth-child(2),
+            .form-actions,
+            .status-bar {
+                display: none !important;
+            }
+            
+            .form-body {
+                display: block; /* Forzar el informe a ocupar todo el ancho */
+                padding: 0;
+                margin: 0 10mm; /* Margen profesional reducido (de 15mm) */
+            }
+            
+            .form-column {
+                gap: 0;
+            }
+
+            /* Estructura del Encabezado de Consultoría (Anonimizado) */
+            .consulting-header {
+                display: block !important; /* Mostrar solo en impresión */
+                text-align: center;
+                margin-bottom: 20px;
+                padding: 10px 0;
+                border-bottom: 3px solid #004d40;
+                color: #004d40;
+                font-family: Georgia, serif;
+                page-break-after: avoid;
+            }
+            
+            .consulting-header h1 {
+                font-size: 1.4em;
+                margin: 0;
+                font-weight: 700;
+            }
+            .consulting-header p {
+                margin: 0;
+                font-size: 0.9em;
+                color: #555;
+            }
+            
+            /* Títulos del reporte */
+            .card h2 {
+                color: #004d40;
+                font-size: 1.2em;
+                border-bottom: 1px solid #eee;
+                padding-bottom: 5px;
+            }
+            
+            .card h3 {
+                color: #333;
+                font-size: 1.05em;
+                margin-top: 15px;
+                border-bottom: none;
+            }
+
+            .card {
+                box-shadow: none;
+                border: none;
+                border-bottom: 1px solid #ddd;
+                border-radius: 0;
+                padding: 10px 0;
+                page-break-inside: avoid;
+            }
+            
+            .report-summary-card {
+                display: block !important;
+                overflow-x: hidden; 
+            }
+            
+            /* Ajuste de tablas de resultados */
+            .results-table, .report-summary-table {
+                width: 100%;
+                font-size: 9pt; /* Reducido a 9pt para tablas anchas */
+                margin-bottom: 15px;
+                table-layout: fixed;
+                word-wrap: break-word;
+                overflow-wrap: break-word;
+            }
+            
+            .report-summary-table th, .report-summary-table td {
+                padding: 4px; /* Padding reducido */
+            }
+
+            /* *** CORRECCIÓN: Control de Gráficos (Canvas) *** */
+            #report-charts-card canvas {
+                max-width: 100% !important;
+                height: auto !important;
+            }
+            #report-charts-card div {
+                width: 95% !important; /* Ajustar el contenedor del gráfico */
+                max-width: 95% !important;
+                page-break-inside: avoid;
+            }
+            
+            /* *** NUEVO: Estilos para detalle de fracciones en PDF (Mejora 3) *** */
+            .fraction-detail { 
+                display: table-row !important; /* Visible solo al imprimir */
+            }
+            .fraction-detail td {
+                font-size: 8pt;
+                font-style: italic;
+                color: #444;
+                border: none;
+                padding: 0 12px 8px 12px; /* Espaciado debajo del concepto */
+            }
+
+            /* Pie de página (datos del consultor, simulados) */
+            .consulting-footer {
+                display: block !important; /* Mostrar solo en impresión */
+                text-align: center;
+                border-top: 1px solid #aaa;
+                padding-top: 10px;
+                margin-top: 30px;
+                font-size: 9pt;
+                color: #777;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator-container">
+        
+        <header>
+            <h1><i class="fa-solid fa-scale-balanced"></i> Cálculo de Prestaciones Sociales</h1>
+        </header>
+
+        <form id="prestaciones-form">
+            
+            <div class="form-body">
+                
+                <div class="form-column">
+                    <div class="card">
+                        <h2>Datos del Empleado</h2>
+                        <div class="form-group">
+                            <label for="nombre">Nombre:</label>
+                            <input type="text" id="nombre" name="nombre">
+                        </div>
+                        <div class="form-group">
+                            <label for="apellido">Apellido:</label>
+                            <input type="text" id="apellido" name="apellido">
+                        </div>
+                        <div class="form-group inline-group">
+                            <div class="form-group">
+                                <label for="cedula">Cédula:</label>
+                                <input type="text" id="cedula" name="cedula" placeholder="V-00000000">
+                            </div>
+                            <div class="form-group">
+                                <label for="fecha-nacimiento">Fecha de Nacimiento:</label>
+                                <input type="date" id="fecha-nacimiento" name="fecha-nacimiento">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label for="domicilio">Domicilio / Dirección de Habitación:</label>
+                            <input type="text" id="domicilio" name="domicilio">
+                        </div>
+
+                        <h3>Datos de la Relación Laboral</h3>
+                        <div class="form-group inline-group">
+                            <div class="form-group">
+                                <label for="fecha-ingreso">Fecha de Ingreso:</label>
+                                <input type="date" id="fecha-ingreso" name="fecha-ingreso" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="fecha-egreso">Fecha de Egreso:</label>
+                                <input type="date" id="fecha-egreso" name="fecha-egreso" required>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <p id="live-time-service" class="time-service-display"></p>
+                        </div>
+
+
+                        <div class="form-group">
+                            <label for="moneda-calculo">Moneda de Cálculo:</label>
+                            <select id="moneda-calculo" name="moneda-calculo">
+                                <option value="bs">Bolívares (Bs.)</option>
+                                <option value="usd">Dólares (USD)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="tipo-salario">Tipo de Salario:</label>
+                            <select id="tipo-salario" name="tipo-salario">
+                                <option value="fijo">1. Salario Fijo (Auto-calcular)</option>
+                                <option value="variable">2. Salario Variable (Por Promedios)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group modo-fijo">
+                            <label for="ultimo-salario-normal">Último Salario Normal (<span class="currency-symbol">Bs.</span>):</label>
+                            <input type="number" id="ultimo-salario-normal" name="ultimo-salario-normal" placeholder="0.00" step="0.01">
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <h2>Base de Cálculo (Alícuotas)</h2>
+                        <p style="font-size: 0.85em; color: #555; margin-top: -15px; margin-bottom: 15px;">
+                            (Días de pago por año)
+                        </p>
+                        <div class="form-group tri-group">
+                            <div class="form-group">
+                                <label for="dias-base-utilidades">Días Utilidades:</label>
+                                <input type="number" id="dias-base-utilidades" name="dias-base-utilidades" value="30" step="1">
+                            </div>
+                            <div class="form-group">
+                                <label for="dias-base-vacaciones">Días Vacaciones:</label>
+                                <input type="number" id="dias-base-vacaciones" name="dias-base-vacaciones" value="15" step="1">
+                            </div>
+                            <div class="form-group">
+                                <label for="dias-base-bono-vac">Días Bono Vac:</label>
+                                <input type="number" id="dias-base-bono-vac" name="dias-base-bono-vac" value="15" step="1">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <h2>Conceptos a Calcular</h2>
+                        <div class="checkbox-group">
+                            <label><input type="checkbox" name="concepto" value="antiguedad" checked disabled> Garantía de Antigüedad (Art. 142)</label>
+                            <label class="interes-related"><input type="checkbox" id="check-intereses" name="concepto" value="intereses" checked> Intereses sobre Prestaciones (Art. 143)</label>
+                            <label><input type="checkbox" name="concepto" value="utilidades" checked> Utilidades Fraccionadas (Art. 131)</label>
+                            <label><input type="checkbox" name="concepto" value="vacaciones" checked> Vacaciones Fraccionadas (Art. 192)</label>
+                            <label><input type="checkbox" name="concepto" value="bono-vacacional" checked> Bono Vacacional Fraccionado (Art. 192)</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-column">
+                    <div class="card">
+                        <h2>Datos del Patrono / Entidad de Trabajo</h2>
+                        <div class="form-group">
+                            <label for="razon-social">Razón Social / Nombre del Patrono:</label>
+                            <input type="text" id="razon-social" name="razon-social">
+                        </div>
+                        <div class="form-group">
+                            <label for="rif-cedula">RIF / Cédula del Patrono:</label>
+                            <input type="text" id="rif-cedula" name="rif-cedula" placeholder="J-000000000">
+                        </div>
+                        <div class="form-group">
+                            <label for="direccion-patrono">Dirección / Domicilio de la Entidad:</label>
+                            <input type="text" id="direccion-patrono" name="direccion-patrono">
+                        </div>
+
+                        <h3>Parámetros de Cálculo</h3>
+                        <div class="form-group interes-related">
+                            <label for="tipo-deposito">Depósito de la Garantía (Art. 143):</label>
+                            <select id="tipo-deposito" name="tipo-deposito">
+                                <option value="empresa">En la Empresa (Tasa Activa)</option>
+                                <option value="fideicomiso">En Fideicomiso/Fondo (Tasa Promedio)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="causa-terminacion">Causa de Terminación:</label>
+                            <select id="causa-terminacion" name="causa-terminacion">
+                                <option value="renuncia">Renuncia Voluntaria</option>
+                                <option value="despido_injustificado">Despido Injustificado</option>
+                                <option value="retiro_justificado">Retiro Justificado</option>
+                                <option value="despido_justificado">Despido Justificado</option>
+                                <option value="causas_ajenas">Por Causas Ajenas (Art. 76)</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="card">
+                        <div class="dynamic-list-header">
+                            <h2>Anticipos de Prestaciones (Art. 144)</h2>
+                            <button type="button" id="btn-add-anticipo" class="btn-add">
+                                <i class="fa-solid fa-plus"></i> Añadir Anticipo
+                            </button>
+                        </div>
+                        <p style="font-size: 0.85em; color: #555; margin-top: -10px; margin-bottom: 15px;">
+                            (Montos a ser deducidos del total a pagar.)
+                        </p>
+                        <div id="anticipos-lista" class="dynamic-list-container">
+                            </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="dynamic-list-header">
+                            <h2>Beneficios Anuales Pendientes</h2>
+                            <button type="button" id="btn-add-beneficio-pendiente" class="btn-add">
+                                <i class="fa-solid fa-plus"></i> Añadir Período
+                            </button>
+                        </div>
+                        <p style="font-size: 0.85em; color: #555; margin-top: -10px; margin-bottom: 15px;">
+                            (Opcional. Para períodos *completos* no pagados.)
+                        </p>
+                        <div id="beneficios-pendientes-lista" class="dynamic-list-container">
+                            </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="dynamic-list-header">
+                            <h2>Deudas Adicionales</h2>
+                            <button type="button" id="btn-add-deuda-adicional" class="btn-add">
+                                <i class="fa-solid fa-plus"></i> Añadir Deuda
+                            </button>
+                        </div>
+                        <p style="font-size: 0.85em; color: #555; margin-top: -10px; margin-bottom: 15px;">
+                            (Horas extra, feriados o días de descanso no pagados.)
+                        </p>
+                        <div id="deudas-adicionales-lista" class="dynamic-list-container">
+                            </div>
+                    </div>
+                    
+                    <div class="card modo-fijo">
+                        <div class="dynamic-list-header">
+                            <h2>Historial de Salarios Normales</h2>
+                            <button type="button" id="btn-add-salario-normal" class="btn-add">
+                                <i class="fa-solid fa-plus"></i> Añadir Período
+                            </button>
+                        </div>
+                        <p style="font-size: 0.85em; color: #555; margin-top: -10px; margin-bottom: 15px;">
+                            (Opcional. Si se deja vacío, se usará el "Último Salario Normal" para todo.)
+                        </p>
+                        <div id="salarios-normal-historial-lista" class="dynamic-list-container">
+                            </div>
+                    </div>
+                    
+                    <div class="card modo-variable">
+                        <div class="dynamic-list-header">
+                            <h2>Salarios Normales (Últ. 6 Meses)</h2>
+                            <button type="button" id="btn-add-salario-normal-prom" class="btn-add">
+                                <i class="fa-solid fa-plus"></i> Añadir Mes
+                            </button>
+                        </div>
+                        <p style="font-size: 0.85em; color: #555; margin-top: -10px; margin-bottom: 15px;">
+                            (Para promedios de liquidación. Mínimo 3, idealmente 6.)
+                        </p>
+                        <div id="salarios-normal-promedio-lista" class="dynamic-list-container">
+                            </div>
+                    </div>
+                    
+                </div>
+
+                <div class="form-column">
+
+                    <div class="consulting-header" style="display: none;">
+                        <h1>Reporte de Liquidación de Prestaciones Sociales</h1>
+                        <p>Servicio de Consultoría Jurídica</p>
+                        <p>Cálculo de Prestaciones Sociales (Art. 142 LOTTT)</p>
+                    </div>
+
+                    <h2 id="report-title" style="display: none; text-align: center; color: #333;">Reporte de Liquidación</h2>
+                    
+                    <div id="report-input-summary" style="display: none; display: flex; flex-direction: column; gap: 20px;">
+                        
+                        <div class="card report-summary-card" id="report-datos-empleado">
+                            <h2>Resumen de Datos del Empleado</h2>
+                            <ul class="report-data-list">
+                                <li><strong>Nombre:</strong> <span id="report-nombre"></span></li>
+                                <li><strong>Apellido:</strong> <span id="report-apellido"></span></li>
+                                <li><strong>Cédula:</strong> <span id="report-cedula"></span></li>
+                                <li><strong>F. Nacimiento:</strong> <span id="report-fecha-nacimiento"></span></li>
+                                <li><strong>Domicilio:</strong> <span id="report-domicilio"></span></li>
+                                <li><strong>Fecha de Ingreso:</strong> <span id="report-fecha-ingreso"></span></li>
+                                <li><strong>Fecha de Egreso:</strong> <span id="report-fecha-egreso"></span></li>
+                                <li><strong>Causa de Terminación:</strong> <span id="report-causa"></span></li>
+                            </ul>
+                        </div>
+                        
+                        <div class="card report-summary-card" id="report-datos-patrono">
+                            <h2>Datos del Patrono / Entidad</h2>
+                            <ul class="report-data-list">
+                                <li><strong>Razón Social:</strong> <span id="report-razon-social"></span></li>
+                                <li><strong>RIF / Cédula:</strong> <span id="report-rif-cedula"></span></li>
+                                <li><strong>Dirección:</strong> <span id="report-direccion-patrono"></span></li>
+                            </ul>
+                        </div>
+                        
+                        <div class="card report-summary-card" id="report-parametros-card">
+                            <h2>Parámetros de Cálculo (Reporte)</h2>
+                            <ul class="report-data-list">
+                                <li><strong>Moneda de Cálculo:</strong> <span id="report-moneda"></span></li>
+                                <li><strong>Tipo de Salario:</strong> <span id="report-tipo-salario"></span></li>
+                                <li><strong>Días Utilidades (Base):</strong> <span id="report-dias-utilidades"></span></li>
+                                <li><strong>Días Vacaciones (Base):</strong> <span id="report-dias-vacaciones"></span></li>
+                                <li><strong>Días Bono Vac. (Base):</strong> <span id="report-dias-bono-vac"></span></li>
+                                <li><strong>Alícuota Utilidad Diaria:</strong> <span id="report-aliquota-utilidad"></span></li>
+                                <li><strong>Alícuota Bono Vac. Diaria:</strong> <span id="report-aliquota-bono"></span></li>
+                                <li><strong>Tipo de Tasa de Interés:</strong> <span id="report-tasa-interes-tipo"></span></li>
+                                <li class="note" id="report-tasa-interes-nota" style="display: none;">
+                                    * Intereses calculados mensualmente según tasas publicadas por el BCV.
+                                </li>
+                            </ul>
+                        </div>
+                        
+                        <div class="card report-summary-card" id="report-charts-card" style="display: none;">
+                            <h2>Visualización de Resultados</h2>
+                            <div style="width: 80%; max-width: 400px; margin: 20px auto;">
+                                <h3>Composición de Asignaciones</h3>
+                                <canvas id="graficoResultados"></canvas>
+                            </div>
+                            <div id="grafico-intereses-container" style="width: 100%; margin: 30px auto 0; display: none;">
+                                <h3>Acumulación de Intereses (Art. 143)</h3>
+                                <canvas id="graficoInteresesHistorial"></canvas>
+                            </div>
+                        </div>
+
+                        <div class="card report-summary-card" id="report-antiguedad-card" style="display: none;">
+                            <h3>Detalle Acumulación de Antigüedad (Art. 142.a)</h3>
+                            <table class="report-summary-table" id="antiguedad-results-table">
+                                <thead>
+                                    <tr>
+                                        <th>Mes/Año</th>
+                                        <th>Sal. Integral Diario (<span class="currency-symbol">Bs.</span>)</th>
+                                        <th>Días Abonados</th>
+                                        <th>Abono Mensual (<span class="currency-symbol">Bs.</span>)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="report-antiguedad-tbody"></tbody>
+                            </table>
+                        </div>
+
+                        <div class="card report-summary-card" id="report-salarios-card">
+                            <h3>Historial de Salarios (Entrada)</h3>
+                            <table class="report-summary-table" id="excel-salarios-historial">
+                                <thead>
+                                    <tr>
+                                        <th>Desde</th>
+                                        <th>Hasta</th>
+                                        <th>Sal. Normal (Mens.)</th>
+                                        <th>Sal. Normal (Diario)</th>
+                                        <th>Alíc. Utilidad</th>
+                                        <th>Alíc. Bono Vac.</th>
+                                        <th>Sal. Integral (Diario)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="report-salarios-tbody"></tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="card report-summary-card" id="report-salarios-prom-card">
+                            <h3>Salarios para Promedio (Entrada)</h3>
+                            <table class="report-summary-table" id="excel-salarios-promedio">
+                                <thead>
+                                    <tr>
+                                        <th>Mes</th>
+                                        <th>Monto (<span class="currency-symbol">Bs.</span>)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="report-salarios-prom-tbody"></tbody>
+                            </table>
+                        </div>
+
+                        <div class="card report-summary-card interes-related" id="report-intereses-card" style="display: none;">
+                            <h3>Detalle de Intereses (Art. 143)</h3>
+                            <table class="report-summary-table" id="excel-intereses">
+                                <thead>
+                                    <tr>
+                                        <th>Mes/Año</th>
+                                        <th>Abono Mensual (<span class="currency-symbol">Bs.</span>)</th>
+                                        <th>Anticipos (<span class="currency-symbol">Bs.</span>)</th>
+                                        <th>Saldo Acumulado (<span class="currency-symbol">Bs.</span>)</th>
+                                        <th>Tasa Anual Aplicada (%)</th>
+                                        <th>Interés Generado (<span class="currency-symbol">Bs.</span>)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="report-intereses-tbody"></tbody>
+                            </table>
+                            <p class="note" id="report-tasa-interes-fallback-nota" style="display: none; color: #b71c1c; font-size: 0.9em; margin-top: 10px;">
+                                *Nota: El cálculo de intereses utilizó la última tasa disponible para los meses más recientes, ya que no se encontraron tasas publicadas por el BCV para esas fechas.
+                            </p>
+                        </div>
+                        <div class="card report-summary-card" id="report-pendientes-card">
+                            <h3>Beneficios Pendientes (Entrada)</h3>
+                            <table class="report-summary-table" id="excel-pendientes">
+                                <thead>
+                                    <tr>
+                                        <th>Tipo</th>
+                                        <th>Fecha</th>
+                                        <th>Salario Base (<span class="currency-symbol">Bs.</span>)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="report-pendientes-tbody"></tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="card report-summary-card" id="report-deudas-card">
+                            <h3>Deudas Adicionales (Entrada)</h3>
+                            <table class="report-summary-table" id="excel-deudas">
+                                <thead>
+                                    <tr>
+                                        <th>Tipo</th>
+                                        <th>Fecha</th>
+                                        <th>Cantidad</th>
+                                        <th>Salario Base (<span class="currency-symbol">Bs.</span>)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="report-deudas-tbody"></tbody>
+                            </table>
+                        </div>
+                        
+                        <div class="card report-summary-card" id="report-anticipos-card">
+                            <h3>Anticipos (Entrada)</h3>
+                            <table class="report-summary-table" id="excel-anticipos">
+                                <thead>
+                                    <tr>
+                                        <th>Fecha</th>
+                                        <th>Monto</th>
+                                        <th>Motivo</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="report-anticipos-tbody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div id="excel-data-container" style="display:none;">
+                        <table class="results-table" id="excel-bases">
+                            <thead>
+                                <tr>
+                                    <th>Concepto</th>
+                                    <th>Monto</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>Salario Normal Diario</td><td id="excel-base-salario-normal-diario"></td></tr>
+                                <tr><td>Salario Integral Diario</td><td id="excel-base-salario-integral-diario"></td></tr>
+                                <tr><td>Salario Normal Mensual (Fracc.)</td><td id="excel-base-salario-normal"></td></tr>
+                                <tr><td>Salario Integral Mensual (Prest.)</td><td id="excel-base-salario-integral"></td></tr>
+                            </tbody>
+                        </table>
+
+                        <table class="results-table" id="excel-totales">
+                            <thead>
+                                <tr>
+                                    <th>Concepto</th>
+                                    <th>Monto</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>Garantía Acumulada (Art. 142.a + 142.b)</td><td id="excel-res-garantia-acumulada"></td></tr>
+                                <tr><td>Garantía al Cese (Art. 142.c)</td><td id="excel-res-garantia-cese"></td></tr>
+                                <tr><td>Total Garantía Antigüedad (El mayor)</td><td id="excel-res-total-antiguedad"></td></tr>
+                                
+                                <tr><td>Utilidades (Fracc.)</td><td id="excel-res-utilidades"></td></tr>
+                                <tr><td>Vacaciones (Fracc.)</td><td id="excel-res-vacaciones"></td></tr>
+                                <tr><td>Bono Vacacional (Fracc.)</td><td id="excel-res-bono-vacacional"></td></tr>
+                                <tr><td>Intereses (Art. 143)</td><td id="excel-res-intereses"></td></tr>
+                                <tr><td>Total Beneficios Pendientes</td><td id="excel-res-total-pendientes"></td></tr>
+                                <tr><td>Total Deudas Adicionales</td><td id="excel-res-total-deudas"></td></tr>
+                                <tr><td>(-) Total Anticipos (Art. 144)</td><td id="excel-res-total-anticipos"></td></tr>
+                                <tr><td>Indemnización Adicional</td><td id="excel-res-indemnizacion"></td></tr>
+                                <tr><td>TOTAL A PAGAR</td><td id="excel-total-pagar"></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="card">
+                        <h2>Bases de Cálculo Utilizadas</h2>
+                        <table class="results-table" id="bases-calculo-table">
+                            <tbody>
+                                <tr>
+                                    <td>Salario Normal Diario</td>
+                                    <td id="base-salario-normal-diario">0.00</td>
+                                </tr>
+                                <tr>
+                                    <td>Salario Integral Diario</td>
+                                    <td id="base-salario-integral-diario">0.00</td>
+                                </tr>
+                                <tr>
+                                    <td>Salario Normal Mensual (Fracc.)</td>
+                                    <td id="base-salario-normal">0.00</td>
+                                </tr>
+                                <tr>
+                                    <td>Salario Integral Mensual (Prest.)</td>
+                                    <td id="base-salario-integral">0.00</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        <p style="font-size: 0.85em; color: #555; margin-top: 10px; margin-bottom: 0;" id="bases-calculo-nota" class="interes-related">
+                            * El Sal. Integral para Art. 142 'a' e Intereses (Modo Fijo) se calcula dinámicamente.
+                        </p>
+                    </div>
+
+                    <div class="card">
+                        <h2>Resultados del Cálculo</h2>
+                        
+                        <div id="detalle-pendientes-container" style="display: none;">
+                            <h3>Detalle de Beneficios Pendientes</h3>
+                            <table class="results-table" id="pendientes-results-table">
+                                <thead>
+                                    <tr>
+                                        <th>Concepto</th>
+                                        <th>Base Salarial</th>
+                                        <th>Días</th>
+                                        <th>Monto (<span class="currency-symbol">Bs.</span>)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="pendientes-results-tbody"></tbody>
+                            </table>
+                        </div>
+
+                        <div id="detalle-deudas-container" style="display: none;">
+                            <h3>Detalle de Deudas Adicionales</h3>
+                            <table class="results-table" id="deudas-results-table">
+                                <thead>
+                                    <tr>
+                                        <th>Concepto</th>
+                                        <th>Base Salarial</th>
+                                        <th>Cant.</th>
+                                        <th>Monto (<span class="currency-symbol">Bs.</span>)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="deudas-results-tbody"></tbody>
+                            </table>
+                        </div>
+
+                        <div id="detalle-anticipos-container" style="display: none;">
+                            <h3>Detalle de Anticipos Deducidos</h3>
+                            <table class="results-table" id="anticipos-results-table">
+                                <thead>
+                                    <tr>
+                                        <th>Fecha</th>
+                                        <th>Motivo</th>
+                                        <th>Monto Normalizado (<span class="currency-symbol">Bs.</span>)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="anticipos-results-tbody"></tbody>
+                            </table>
+                        </div>
+                        
+                        <table class="results-table">
+                            <thead>
+                                <tr>
+                                    <th>Concepto</th>
+                                    <th>Monto (<span class="currency-symbol">Bs.</span>)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="results-tbody">
+                                <tr>
+                                    <td>Garantía Acumulada (Art. 142.a + 142.b)</td>
+                                    <td id="res-garantia-acumulada">0.00</td>
+                                </tr>
+                                <tr>
+                                    <td>Garantía al Cese (Art. 142.c)</td>
+                                    <td id="res-garantia-cese">0.00</td>
+                                </tr>
+                                <tr class="total-antiguedad-row">
+                                    <td><strong>Total Garantía Antigüedad (El mayor)</strong></td>
+                                    <td id="res-total-antiguedad"><strong>0.00</strong></td>
+                                </tr>
+                                <tr>
+                                    <td>Utilidades (Fracc.)</td>
+                                    <td id="res-utilidades">0.00</td>
+                                </tr>
+                                <tr class="fraction-detail">
+                                    <td colspan="2" id="frac-utilidades-calc"></td>
+                                </tr>
+                                <tr>
+                                    <td>Vacaciones (Fracc.)</td>
+                                    <td id="res-vacaciones">0.00</td>
+                                </tr>
+                                <tr class="fraction-detail">
+                                    <td colspan="2" id="frac-vacaciones-calc"></td>
+                                </tr>
+                                <tr>
+                                    <td>Bono Vacacional (Fracc.)</td>
+                                    <td id="res-bono-vacacional">0.00</td>
+                                </tr>
+                                <tr class="fraction-detail">
+                                    <td colspan="2" id="frac-bono-vacacional-calc"></td>
+                                </tr>
+                                <tr class="interes-related">
+                                    <td>Intereses (Art. 143)</td>
+                                    <td id="res-intereses">0.00</td>
+                                </tr>
+                                <tr class="total-pendientes-row" id="fila-pendientes">
+                                    <td>Total Beneficios Pendientes</td>
+                                    <td id="res-total-pendientes">0.00</td>
+                                </tr>
+                                <tr class="total-deudas-row" id="fila-deudas">
+                                    <td>Total Deudas Adicionales</td>
+                                    <td id="res-total-deudas">0.00</td>
+                                </tr>
+                                <tr class="total-anticipos-row" id="fila-anticipos">
+                                    <td>(-) Total Anticipos (Art. 144)</td>
+                                    <td id="res-total-anticipos">0.00</td>
+                                </tr>
+                                <tr class="despido-row" id="fila-indemnizacion">
+                                    <td>Indemnización Adicional (Art. 142 'd' / 76)</td>
+                                    <td id="res-indemnizacion">0.00</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        
+                        <div class="total-section">
+                            <h3>TOTAL A PAGAR</h3>
+                            <span class="total-amount" id="total-pagar">0.00 <span class="currency-symbol">Bs.</span></span>
+                        </div>
+                    </div>
+
+                    <div class="consulting-footer" style="display: none;">
+                        <p>Cálculo realizado conforme a los Artículos 131, 142, 143, y 192 de la L.O.T.T.T. (Venezuela).</p>
+                        <p>Este documento representa una estimación basada en los datos suministrados por el usuario y no constituye una liquidación definitiva.</p>
+                        <p>Servicio de Consultoría Jurídica</p>
+                    </div>
+
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fa-solid fa-calculator"></i> CALCULAR
+                    </button>
+                    <button type="button" id="btn-pdf" class="btn btn-pdf">
+                        <i class="fa-solid fa-file-pdf"></i> Imprimir a PDF
+                    </button>
+                    
+                    <button type="reset" class="btn btn-secondary">
+                        <i class="fa-solid fa-eraser"></i> LIMPIAR
+                    </button>
+                </div>
+
+            </div> </form>
+
+        <footer class="status-bar" id="status-bar">
+            Listo para ingresar datos...
+        </footer>
+
+    </div> <script>
+        // --- Lógica de JavaScript ---
+        
+        document.addEventListener("DOMContentLoaded", function() {
+            
+            // --- Variables Globales para Gráficos ---
+            let chartResultados = null;
+            let chartIntereses = null;
+            let anticiposNormalizados = []; // <-- NUEVO: Para cálculo de intereses
+
+            // --- Selectores Globales ---
+            const form = document.getElementById("prestaciones-form");
+            const statusBar = document.getElementById("status-bar");
+            const tipoSalarioSelect = document.getElementById("tipo-salario");
+            const checkIntereses = document.getElementById("check-intereses");
+            const monedaSelect = document.getElementById("moneda-calculo"); 
+            const fechaIngresoInput = document.getElementById("fecha-ingreso"); // <-- NUEVO
+            const fechaEgresoInput = document.getElementById("fecha-egreso"); // <-- NUEVO
+            
+            // --- Selectores de Resultados ---
+            const resGarantiaAcumulada = document.getElementById("res-garantia-acumulada"); // <-- NUEVO (Mejora 2)
+            const resGarantiaCese = document.getElementById("res-garantia-cese"); // <-- NUEVO (Mejora 2)
+            const resTotalAntiguedad = document.getElementById("res-total-antiguedad");
+            const resUtilidades = document.getElementById("res-utilidades");
+            const resVacaciones = document.getElementById("res-vacaciones");
+            const resBonoVacacional = document.getElementById("res-bono-vacacional");
+            const resIntereses = document.getElementById("res-intereses");
+            const totalPagar = document.getElementById("total-pagar");
+
+            const resIndemnizacion = document.getElementById("res-indemnizacion");
+            const filaIndemnizacion = document.getElementById("fila-indemnizacion");
+            
+            // --- Selectores de Bases de Cálculo ---
+            const baseSalarioNormalEl = document.getElementById("base-salario-normal");
+            const baseSalarioIntegralEl = document.getElementById("base-salario-integral");
+            const baseSalarioNormalDiarioEl = document.getElementById("base-salario-normal-diario");
+            const baseSalarioIntegralDiarioEl = document.getElementById("base-salario-integral-diario");
+            const basesCalculoNota = document.getElementById("bases-calculo-nota");
+
+            const modoFijoContainers = document.querySelectorAll(".modo-fijo");
+            const modoVariableContainers = document.querySelectorAll(".modo-variable");
+            
+            // --- Selectores de Listas Dinámicas (Formulario) ---
+            const salariosNormalHistorialLista = document.getElementById("salarios-normal-historial-lista");
+            const salariosNormalPromedioLista = document.getElementById("salarios-normal-promedio-lista");
+            const beneficiosPendientesLista = document.getElementById("beneficios-pendientes-lista");
+            const deudasAdicionalesLista = document.getElementById("deudas-adicionales-lista");
+            const anticiposLista = document.getElementById("anticipos-lista");
+            
+            const detallePendientesContainer = document.getElementById("detalle-pendientes-container");
+            const pendientesResultsTbody = document.getElementById("pendientes-results-tbody");
+            const resTotalPendientes = document.getElementById("res-total-pendientes");
+            const filaPendientes = document.getElementById("fila-pendientes");
+
+            const detalleDeudasContainer = document.getElementById("detalle-deudas-container");
+            const deudasResultsTbody = document.getElementById("deudas-results-tbody");
+            const resTotalDeudas = document.getElementById("res-total-deudas");
+            const filaDeudas = document.getElementById("fila-deudas");
+
+            const detalleAnticiposContainer = document.getElementById("detalle-anticipos-container");
+            const anticiposResultsTbody = document.getElementById("anticipos-results-tbody");
+            const resTotalAnticipos = document.getElementById("res-total-anticipos");
+            const filaAnticipos = document.getElementById("fila-anticipos");
+            
+            // --- Selectores de Botones de Acción (Corregidos) ---
+            const btnPDF = document.getElementById("btn-pdf"); 
+            const reportTitleEl = document.getElementById("report-title");
+            
+            // --- Selectores de Resumen de Reporte ---
+            const reportInputSummary = document.getElementById("report-input-summary");
+            
+            // Spans de Datos del Empleado
+            const reportNombre = document.getElementById("report-nombre");
+            const reportApellido = document.getElementById("report-apellido");
+            const reportCedula = document.getElementById("report-cedula");
+            const reportFechaNacimiento = document.getElementById("report-fecha-nacimiento");
+            const reportDomicilio = document.getElementById("report-domicilio");
+            const reportFechaIngreso = document.getElementById("report-fecha-ingreso");
+            const reportFechaEgreso = document.getElementById("report-fecha-egreso");
+            const reportCausa = document.getElementById("report-causa");
+
+            // Spans de Datos del Patrono
+            const reportRazonSocial = document.getElementById("report-razon-social");
+            const reportRifCedula = document.getElementById("report-rif-cedula");
+            const reportDireccionPatrono = document.getElementById("report-direccion-patrono");
+
+            // Spans de Parámetros
+            const reportMoneda = document.getElementById("report-moneda");
+            const reportTipoSalario = document.getElementById("report-tipo-salario");
+            const reportDiasUtilidades = document.getElementById("report-dias-utilidades");
+            const reportDiasVacaciones = document.getElementById("report-dias-vacaciones");
+            const reportDiasBonoVac = document.getElementById("report-dias-bono-vac");
+            const reportAliquotaUtilidad = document.getElementById("report-aliquota-utilidad");
+            const reportAliquotaBono = document.getElementById("report-aliquota-bono");
+            const reportTasaInteresTipo = document.getElementById("report-tasa-interes-tipo");
+            const reportTasaInteresNota = document.getElementById("report-tasa-interes-nota");
+
+            // TBodies de Reporte
+            const reportSalariosTbody = document.getElementById("report-salarios-tbody");
+            const reportSalariosPromTbody = document.getElementById("report-salarios-prom-tbody");
+            const reportPendientesTbody = document.getElementById("report-pendientes-tbody");
+            const reportDeudasTbody = document.getElementById("report-deudas-tbody");
+            const reportAnticiposTbody = document.getElementById("report-anticipos-tbody");
+            const reportInteresesTbody = document.getElementById("report-intereses-tbody");
+            const reportAntiguedadTbody = document.getElementById("report-antiguedad-tbody"); // <-- NUEVO (Mejora 1)
+            
+            // Tablas de Excel Ocultas (usadas para exportación de resultados y bases)
+            const excelBases = document.getElementById("excel-bases");
+            const excelTotales = document.getElementById("excel-totales");
+            const excelSalarioDiarioNormal = document.getElementById("excel-base-salario-normal-diario");
+            const excelSalarioDiarioIntegral = document.getElementById("excel-base-salario-integral-diario");
+            const excelSalarioMensualNormal = document.getElementById("excel-base-salario-normal");
+            const excelSalarioMensualIntegral = document.getElementById("excel-base-salario-integral");
+            // Tablas Visibles de Detalle (usadas para exportación)
+            const excelSalariosHistorial = document.getElementById("excel-salarios-historial");
+            const excelSalariosPromedio = document.getElementById("excel-salarios-promedio");
+            const excelIntereses = document.getElementById("excel-intereses");
+            const excelPendientes = document.getElementById("excel-pendientes");
+            const excelDeudas = document.getElementById("excel-deudas");
+            const excelAnticipos = document.getElementById("excel-anticipos");
+            const excelAntiguedad = document.getElementById("excel-antiguedad"); // <-- NUEVO (Mejora 1)
+
+
+            // --- Handlers para añadir filas dinámicas (se mantienen igual) ---
+            document.getElementById("btn-add-salario-normal").addEventListener("click", function() { agregarFilaDinamica("salario-normal"); });
+            document.getElementById("btn-add-salario-normal-prom").addEventListener("click", function() { agregarFilaDinamica("salario-promedio"); });
+            document.getElementById("btn-add-beneficio-pendiente").addEventListener("click", function() { agregarFilaDinamica("beneficio-pendiente"); });
+            document.getElementById("btn-add-deuda-adicional").addEventListener("click", function() { agregarFilaDinamica("deuda-adicional"); });
+            document.getElementById("btn-add-anticipo").addEventListener("click", function() { agregarFilaDinamica("anticipo"); });
+
+            let rowCount = 0;
+            function agregarFilaDinamica(tipo) {
+                // (Lógica de agregar filas se mantiene igual a la versión anterior)
+                rowCount++;
+                const row = document.createElement("div");
+                const esUSD = (monedaSelect.value === 'usd');
+                const symbol = esUSD ? "USD" : "Bs.";
+                const modo = tipoSalarioSelect.value;
+                
+                if (tipo === "salario-normal") {
+                    row.className = "dynamic-row salario-periodo-row";
+                    row.innerHTML = `
+                        <div class="salario-inputs-wrapper"> 
+                            <div class="form-group">
+                                <label for="salario-inicio-${rowCount}">Desde:</label>
+                                <input type="date" id="salario-inicio-${rowCount}" class="salario-normal-inicio">
+                            </div>
+                            <div class="form-group">
+                                <label for="salario-fin-${rowCount}">Hasta:</label>
+                                <input type="date" id="salario-fin-${rowCount}" class="salario-normal-fin">
+                            </div>
+                            <div class="form-group">
+                                <label for="salario-monto-${rowCount}">Sal. Normal:</label>
+                                <input type="number" id="salario-monto-${rowCount}" class="salario-normal-monto" placeholder="0.00" step="0.01">
+                            </div>
+                            <div class="form-group expresion-monetaria-related" style="${esUSD ? 'display: none;' : ''}">
+                                <label for="salario-expresion-${rowCount}">Expresión:</label>
+                                <select id="salario-expresion-${rowCount}" class="salario-normal-expresion">
+                                    <option value="1">Bs. (Actual, 2021-Hoy)</option>
+                                    <option value="1000000">Bs.S. (Soberano, 2018-2021)</option>
+                                    <option value="100000000000">Bs.F. (Fuerte, 2008-2018)</option>
+                                    <option value="100000000000000">Bs. (Original, pre-2008)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-remove-row" title="Eliminar período">&times;</button>
+                    `;
+                    salariosNormalHistorialLista.appendChild(row);
+                } else if (tipo === "salario-promedio") {
+                     row.className = "dynamic-row salario-promedio-row";
+                     row.innerHTML = `
+                        <div class="form-group">
+                            <label for="salario-normal-prom-${rowCount}">Monto Salario Normal del Mes (<span class="currency-symbol">${symbol}</span>):</label>
+                            <input type="number" id="salario-normal-prom-${rowCount}" class="salario-normal-prom-monto" placeholder="0.00" step="0.01">
+                        </div>
+                        <button type="button" class="btn-remove-row" title="Eliminar mes">&times;</button>
+                    `;
+                    salariosNormalPromedioLista.prepend(row);
+                } else if (tipo === "beneficio-pendiente") {
+                    row.className = "dynamic-row beneficio-pendiente-row";
+                    let inputsHTML = `
+                        <div class="form-group">
+                            <label for="pendiente-tipo-${rowCount}">Tipo:</label>
+                            <select id="pendiente-tipo-${rowCount}" class="pendiente-tipo">
+                                <option value="utilidades">Utilidades (Anual)</option>
+                                <option value="vacaciones">Vacaciones y Bono (Aniversario)</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="pendiente-fecha-${rowCount}">Fecha Cierre Período:</label>
+                            <input type="date" id="pendiente-fecha-${rowCount}" class="pendiente-fecha">
+                        </div>
+                    `;
+                    if (modo === 'variable') {
+                        inputsHTML += `
+                            <div class="form-group">
+                                <label for="pendiente-promedio-${rowCount}">Promedio Sal. Normal (<span class="currency-symbol">${symbol}</span>):</label>
+                                <input type="number" id="pendiente-promedio-${rowCount}" class="pendiente-promedio-salario" placeholder="0.00" step="0.01">
+                            </div>
+                        `;
+                    }
+                    row.innerHTML = `
+                        <div class="beneficio-inputs-wrapper">
+                            ${inputsHTML}
+                        </div>
+                        <button type="button" class="btn-remove-row" title="Eliminar período">&times;</button>
+                    `;
+                    beneficiosPendientesLista.appendChild(row);
+                } else if (tipo === "deuda-adicional") {
+                    row.className = "dynamic-row deuda-adicional-row";
+                    let inputsHTML = `
+                        <div class="form-group">
+                            <label for="deuda-tipo-${rowCount}">Tipo:</label>
+                            <select id="deuda-tipo-${rowCount}" class="deuda-tipo">
+                                <option value="he_diurna">Hora Extra Diurna</option>
+                                <option value="he_nocturna">Hora Extra Nocturna</option>
+                                <option value="descanso">Día Descanso Laborado</option>
+                                <option value="feriado">Día Feriado Laborado</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="deuda-fecha-${rowCount}">Fecha:</label>
+                            <input type="date" id="deuda-fecha-${rowCount}" class="deuda-fecha">
+                        </div>
+                        <div class="form-group">
+                            <label for="deuda-cantidad-${rowCount}">Cantidad (Horas/Días):</label>
+                            <input type="number" id="deuda-cantidad-${rowCount}" class="deuda-cantidad" placeholder="0" step="0.1">
+                            </div>
+                    `;
+                    if (modo === 'variable') {
+                        inputsHTML += `
+                            <div class="form-group">
+                                <label for="deuda-salario-${rowCount}">Sal. Normal de ese día (<span class="currency-symbol">${symbol}</span>):</label>
+                                <input type="number" id="deuda-salario-${rowCount}" class="deuda-salario-base" placeholder="0.00" step="0.01">
+                            </div>
+                        `;
+                    }
+                    row.innerHTML = `
+                        <div class="deuda-inputs-wrapper">
+                            ${inputsHTML}
+                        </div>
+                        <button type="button" class="btn-remove-row" title="Eliminar deuda">&times;</button>
+                    `;
+                    deudasAdicionalesLista.appendChild(row);
+                } else if (tipo === "anticipo") {
+                    row.className = "dynamic-row anticipo-row";
+                    const esUSD_local = (monedaSelect.value === 'usd');
+                    row.innerHTML = `
+                        <div class="anticipo-inputs-wrapper"> 
+                            <div class="form-group">
+                                <label for="anticipo-fecha-${rowCount}">Fecha:</label>
+                                <input type="date" id="anticipo-fecha-${rowCount}" class="anticipo-fecha">
+                            </div>
+                            <div class="form-group">
+                                <label for="anticipo-monto-${rowCount}">Monto Pagado:</label>
+                                <input type="number" id="anticipo-monto-${rowCount}" class="anticipo-monto" placeholder="0.00" step="0.01">
+                            </div>
+                            <div class="form-group expresion-monetaria-related" style="${esUSD_local ? 'display: none;' : ''}">
+                                <label for="anticipo-expresion-${rowCount}">Expresión:</label>
+                                <select id="anticipo-expresion-${rowCount}" class="salario-normal-expresion">
+                                    <option value="1">Bs. (Actual, 2021-Hoy)</option>
+                                    <option value="1000000">Bs.S. (Soberano, 2018-2021)</option>
+                                    <option value="100000000000">Bs.F. (Fuerte, 2008-2018)</option>
+                                    <option value="100000000000000">Bs. (Original, pre-2008)</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="anticipo-motivo-${rowCount}">Motivo (Art. 144):</label>
+                                <select id="anticipo-motivo-${rowCount}" class="anticipo-motivo">
+                                    <option value="vivienda">Vivienda</option>
+                                    <option value="salud">Salud</option>
+                                    <option value="educacion">Educación</option>
+                                    <option value="otro">Otro</option>
+                                </select>
+                            </div>
+                        </div>
+                        <button type="button" class="btn-remove-row" title="Eliminar anticipo">&times;</button>
+                    `;
+                    anticiposLista.appendChild(row);
+                }
+            }
+            
+
+            // Delegación de eventos para TODOS los botones de eliminar
+            form.addEventListener("click", function(e) {
+                if (e.target && e.target.classList.contains("btn-remove-row")) {
+                    e.target.closest(".dynamic-row").remove();
+                }
+            });
+
+
+            // --- 1. MANEJADOR PRINCIPAL: "CALCULAR" (submit) ---
+            form.addEventListener("submit", function(event) {
+                event.preventDefault();
+                
+                limpiarTablasDeResumen();
+                
+                try {
+                    statusBar.textContent = "Calculando...";
+                    
+                    // --- CAPTURA DE DATOS DEL EMPLEADO ---
+                    const nombre = document.getElementById("nombre").value;
+                    const apellido = document.getElementById("apellido").value;
+                    const cedula = document.getElementById("cedula").value;
+                    const fechaNacimientoStr = document.getElementById("fecha-nacimiento").value;
+                    const domicilio = document.getElementById("domicilio").value;
+
+                    // --- CAPTURA DE DATOS DEL PATRONO ---
+                    const razonSocial = document.getElementById("razon-social").value;
+                    const rifCedula = document.getElementById("rif-cedula").value;
+                    const direccionPatrono = document.getElementById("direccion-patrono").value;
+
+                    // --- DATOS DE LA RELACIÓN LABORAL ---
+                    const fechaIngresoStr = document.getElementById("fecha-ingreso").value;
+                    const fechaEgresoStr = document.getElementById("fecha-egreso").value;
+                    const fechaIngreso = new Date(fechaIngresoStr + 'T00:00:00');
+                    const fechaEgreso = new Date(fechaEgresoStr + 'T00:00:00');
+                    
+                    const causaTerminacionEl = document.getElementById("causa-terminacion");
+                    const causaTerminacion = causaTerminacionEl.value;
+                    const causaTerminacionTexto = causaTerminacionEl.options[causaTerminacionEl.selectedIndex].text;
+
+                    const tipoDepositoEl = document.getElementById("tipo-deposito");
+                    const tipoDeposito = tipoDepositoEl.value; 
+                    const tipoDepositoTexto = tipoDepositoEl.options[tipoDepositoEl.selectedIndex].text;
+                    
+                    const monedaEl = document.getElementById("moneda-calculo");
+                    const moneda = monedaEl.value;
+                    const monedaTexto = monedaEl.options[monedaEl.selectedIndex].text;
+                    
+                    const tipoSalarioEl = document.getElementById("tipo-salario");
+                    const modo = tipoSalarioEl.value;
+                    const modoTexto = tipoSalarioEl.options[tipoSalarioEl.selectedIndex].text;
+
+                    
+                    if (isNaN(fechaIngreso.getTime()) || isNaN(fechaEgreso.getTime())) {
+                        throw new Error("Fechas de ingreso y egreso son obligatorias.");
+                    }
+                    if (fechaEgreso < fechaIngreso) {
+                        throw new Error("La fecha de egreso no puede ser anterior a la de ingreso.");
+                    }
+                    
+                    // --- Popular Resumen de Datos del Empleado y Patrono ---
+                    reportNombre.textContent = nombre || "N/A";
+                    reportApellido.textContent = apellido || "N/A";
+                    reportCedula.textContent = cedula || "N/A";
+                    reportFechaNacimiento.textContent = fechaNacimientoStr ? new Date(fechaNacimientoStr + 'T00:00:00').toLocaleDateString() : "N/A";
+                    reportDomicilio.textContent = domicilio || "N/A";
+                    
+                    reportRazonSocial.textContent = razonSocial || "N/A";
+                    reportRifCedula.textContent = rifCedula || "N/A";
+                    reportDireccionPatrono.textContent = direccionPatrono || "N/A";
+
+                    reportFechaIngreso.textContent = new Date(fechaIngresoStr + 'T00:00:00').toLocaleDateString();
+                    reportFechaEgreso.textContent = new Date(fechaEgresoStr + 'T00:00:00').toLocaleDateString();
+                    reportCausa.textContent = causaTerminacionTexto;
+
+
+                    // --- CÁLCULOS DE TIEMPO ---
+                    const diffMs = fechaEgreso.getTime() - fechaIngreso.getTime();
+                    const diasTotales = Math.round(diffMs / (1000 * 60 * 60 * 24)) + 1;
+                    const anosCompletos = Math.floor(diasTotales / 365.25);
+                    const mesesCompletos = Math.floor(diasTotales / (365.25 / 12));
+                    const mesesFraccionUltimoAno = mesesCompletos % 12;
+
+                    let totalCalculado = 0;
+                    
+                    let baseSalarioNormal;
+                    let baseSalarioIntegral;
+                    let montoLiteralA;
+                    let historialAntiguedad = []; // <-- NUEVO (Mejora 1)
+                    let montoIntereses = 0;
+                    let historialIntereses = []; // Variable para guardar el historial
+                    let interesesFallback = false; // <-- NUEVO (Mejora 3)
+                    let montoUtilidades, montoVacaciones, montoBonoVacacional;
+                    
+                    // --- Popular Resumen de Parámetros ---
+                    const diasUtilidadesBase = parseInt(document.getElementById("dias-base-utilidades").value) || 30;
+                    const diasVacacionesBase = parseInt(document.getElementById("dias-base-vacaciones").value) || 15;
+                    const diasBonoBase = parseInt(document.getElementById("dias-base-bono-vac").value) || 15;
+                    reportDiasUtilidades.textContent = diasUtilidadesBase;
+                    reportDiasVacaciones.textContent = diasVacacionesBase;
+                    reportDiasBonoVac.textContent = diasBonoBase;
+                    reportMoneda.textContent = monedaTexto;
+                    reportTipoSalario.textContent = modoTexto;
+
+                    
+                    let totalBeneficiosPendientes = 0;
+                    let totalDeudasAdicionales = 0;
+                    let totalAnticipos = 0; 
+                    
+                    // Limpiar y ocultar secciones de detalle
+                    pendientesResultsTbody.innerHTML = ""; 
+                    deudasResultsTbody.innerHTML = ""; 
+                    anticiposResultsTbody.innerHTML = ""; 
+                    reportInteresesTbody.innerHTML = "";
+                    reportAntiguedadTbody.innerHTML = ""; // <-- NUEVO (Mejora 1)
+                    document.getElementById("report-intereses-card").style.display = "none";
+                    document.getElementById("report-antiguedad-card").style.display = "none"; // <-- NUEVO (Mejora 1)
+                    document.getElementById("report-tasa-interes-fallback-nota").style.display = "none"; // <-- NUEVO (Mejora 3)
+                    
+                    detallePendientesContainer.style.display = "none";
+                    detalleDeudasContainer.style.display = "none";
+                    detalleAnticiposContainer.style.display = "none"; 
+                    filaPendientes.style.display = "none";
+                    filaDeudas.style.display = "none";
+                    filaAnticipos.style.display = "none"; 
+                    
+                    let historialSalarios; 
+
+                    // *** INICIO MEJORA 1 (Anticipos) ***
+                    // Procesar anticipos PRIMERO para que estén disponibles para el cálculo de intereses
+                    anticiposNormalizados = []; // Limpiar la lista global
+                    const rowsAnticipos = anticiposLista.querySelectorAll(".dynamic-row");
+                    if(rowsAnticipos.length > 0) document.getElementById("report-anticipos-card").style.display = "block";
+                    
+                    rowsAnticipos.forEach(row => {
+                        const fecha = row.querySelector(".anticipo-fecha").value;
+                        const motivoEl = row.querySelector(".anticipo-motivo");
+                        const motivo = motivoEl.options[motivoEl.selectedIndex].text;
+                        const montoIngresado = parseFloat(row.querySelector(".anticipo-monto").value);
+                        const factorConversion = parseFloat(row.querySelector(".salario-normal-expresion").value);
+
+                        if (!fecha || montoIngresado <= 0) throw new Error("Datos de anticipo inválidos.");
+
+                        const montoNormalizado = montoIngresado / factorConversion;
+                        totalAnticipos += montoNormalizado;
+                        
+                        // Añadir a la lista normalizada para el cálculo de intereses
+                        anticiposNormalizados.push({
+                            fecha: new Date(fecha + 'T00:00:00'),
+                            monto: montoNormalizado
+                        });
+
+                        // Reporte de Entrada (Anticipos)
+                        const trReport = document.createElement('tr');
+                        trReport.innerHTML = `
+                            <td>${new Date(fecha + 'T00:00:00').toLocaleDateString()}</td>
+                            <td>${montoIngresado.toFixed(2)}</td>
+                            <td>${motivo}</td>
+                        `;
+                        reportAnticiposTbody.appendChild(trReport);
+                        
+                        // Reporte de Cálculo (Deducciones)
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>${new Date(fecha + 'T00:00:00').toLocaleDateString()}</td>
+                            <td>${motivo}</td>
+                            <td>${montoNormalizado.toFixed(2)}</td>
+                        `;
+                        anticiposResultsTbody.appendChild(tr);
+                    });
+
+                    if (totalAnticipos > 0) {
+                        detalleAnticiposContainer.style.display = "block";
+                        filaAnticipos.style.display = "table-row";
+                    }
+                    // *** FIN MEJORA 1 (Anticipos) ***
+
+
+                    if (modo === 'fijo') {
+                        // --- LÓGICA MODO FIJO ---
+                        const ultimoSalarioNormalInput = document.getElementById("ultimo-salario-normal").value;
+                        const ultimoSalarioNormal = parseFloat(ultimoSalarioNormalInput) || 0;
+                        
+                        if (ultimoSalarioNormal <= 0 && salariosNormalHistorialLista.children.length === 0) {
+                            throw new Error("En modo fijo, debe ingresar el Último Salario Normal o añadir al menos un Salario en el Historial.");
+                        }
+
+                        // Si el último salario es 0 pero hay historial, usar el más reciente del historial
+                        if (ultimoSalarioNormal <= 0 && salariosNormalHistorialLista.children.length > 0) {
+                            baseSalarioNormal = 0; // Se determinará por el historial
+                        } else {
+                            baseSalarioNormal = ultimoSalarioNormal;
+                        }
+                        
+                        historialSalarios = parseSalarioNormalHistory(ultimoSalarioNormal, diasUtilidadesBase, diasBonoBase); 
+                        
+                        // Si el salario base era 0, tomar el último del historial
+                        if (baseSalarioNormal === 0) {
+                            baseSalarioNormal = historialSalarios[historialSalarios.length-1].montoNormal;
+                        }
+                        
+                        const aliquotasUltimoAno = calcularAliquotas(baseSalarioNormal, anosCompletos, diasUtilidadesBase, diasBonoBase);
+                        reportAliquotaUtilidad.textContent = aliquotasUltimoAno.aliquotaUtil.toFixed(4);
+                        reportAliquotaBono.textContent = aliquotasUltimoAno.aliquotaBono.toFixed(4);
+                        
+                        const baseSalarioIntegralDiario = (baseSalarioNormal / 30) + aliquotasUltimoAno.aliquotaUtil + aliquotasUltimoAno.aliquotaBono;
+                        baseSalarioIntegral = baseSalarioIntegralDiario * 30;
+                        
+                        // --- Mejora 1: Capturar historial de Antigüedad ---
+                        const antiguedadResult = calcularMontoLiteralA_Fijo(fechaIngreso, fechaEgreso, historialSalarios, diasUtilidadesBase, diasBonoBase);
+                        montoLiteralA = antiguedadResult.total;
+                        historialAntiguedad = antiguedadResult.historial;
+                        popularReporteAntiguedad(historialAntiguedad); // <-- Poblar nueva tabla
+                        
+                        if (moneda === 'bs' && checkIntereses.checked) {
+                            const interesResult = calcularIntereses_Fijo(fechaIngreso, fechaEgreso, historialSalarios, tipoDeposito, diasUtilidadesBase, diasBonoBase);
+                            montoIntereses = interesResult.totalIntereses;
+                            historialIntereses = interesResult.historialIntereses;
+                            interesesFallback = interesResult.fallbackUsado; // <-- NUEVO (Mejora 3)
+                            popularReporteIntereses(historialIntereses);
+                        }
+                        
+                        const diasVacacionesAno = diasVacacionesBase + Math.min(anosCompletos, 15);
+                        const diasBonoAno = Math.min(diasBonoBase + anosCompletos, 30);
+                        
+                        montoUtilidades = ( (baseSalarioNormal / 30) * diasUtilidadesBase / 12 ) * mesesFraccionUltimoAno;
+                        montoVacaciones = ( (baseSalarioNormal / 30) * diasVacacionesAno / 12 ) * mesesFraccionUltimoAno;
+                        montoBonoVacacional = ( (baseSalarioNormal / 30) * diasBonoAno / 12 ) * mesesFraccionUltimoAno;
+                        
+                    } else {
+                        // --- LÓGICA MODO VARIABLE ---
+                        const promedioSN3 = calcularPromedioDeLista(salariosNormalPromedioLista, ".salario-normal-prom-monto", 3);
+                        const promedioSN6 = calcularPromedioDeLista(salariosNormalPromedioLista, ".salario-normal-prom-monto", 6);
+
+                        if (promedioSN3 <= 0) {
+                            throw new Error("Debe ingresar al menos un Salario Normal en la lista de 'Salarios Normales (Últ. 6 Meses)' para calcular el promedio.");
+                        }
+                        
+                        baseSalarioNormal = promedioSN3;
+                        
+                        const aliquotasVariables = calcularAliquotas(baseSalarioNormal, anosCompletos, diasUtilidadesBase, diasBonoBase);
+                        reportAliquotaUtilidad.textContent = aliquotasVariables.aliquotaUtil.toFixed(4);
+                        reportAliquotaBono.textContent = aliquotasVariables.aliquotaBono.toFixed(4);
+                        
+                        const baseSalarioIntegralDiario = (promedioSN6 / 30) + aliquotasVariables.aliquotaUtil + aliquotasVariables.aliquotaBono;
+                        baseSalarioIntegral = baseSalarioIntegralDiario * 30;
+                        
+                        // --- Mejora 1: Capturar historial de Antigüedad ---
+                        const antiguedadResult = calcularMontoLiteralA_Variable(fechaIngreso, fechaEgreso, baseSalarioIntegral);
+                        montoLiteralA = antiguedadResult.total;
+                        historialAntiguedad = antiguedadResult.historial;
+                        popularReporteAntiguedad(historialAntiguedad); // <-- Poblar nueva tabla
+                        
+                        if (moneda === 'bs' && checkIntereses.checked) {
+                            const interesResult = calcularIntereses_Variable(fechaIngreso, fechaEgreso, baseSalarioIntegral, tipoDeposito);
+                            montoIntereses = interesResult.totalIntereses;
+                            historialIntereses = interesResult.historialIntereses;
+                            interesesFallback = interesResult.fallbackUsado; // <-- NUEVO (Mejora 3)
+                            popularReporteIntereses(historialIntereses);
+                        }
+                        
+                        const diasVacacionesAno = diasVacacionesBase + Math.min(anosCompletos, 15);
+                        const diasBonoAno = Math.min(diasBonoBase + anosCompletos, 30);
+
+                        montoUtilidades = ( (baseSalarioNormal / 30) * diasUtilidadesBase / 12 ) * mesesFraccionUltimoAno;
+                        montoVacaciones = ( (baseSalarioNormal / 30) * diasVacacionesAno / 12 ) * mesesFraccionUltimoAno;
+                        montoBonoVacacional = ( (baseSalarioNormal / 30) * diasBonoAno / 12 ) * mesesFraccionUltimoAno;
+                    }
+                    
+                    // --- Popular Tasa de Interés ---
+                    if (moneda === 'bs' && checkIntereses.checked) {
+                        reportTasaInteresTipo.textContent = tipoDepositoTexto;
+                        reportTasaInteresNota.style.display = "list-item";
+                        // --- NUEVO (Mejora 3): Mostrar advertencia de fallback si se usó ---
+                        if (interesesFallback) {
+                            document.getElementById("report-tasa-interes-fallback-nota").style.display = 'block';
+                        }
+                    } else {
+                        reportTasaInteresTipo.textContent = "N/A (Cálculo en USD o Desactivado)";
+                        reportTasaInteresNota.style.display = "none";
+                    }
+
+                    // --- CÁLCULO DE LISTAS (PENDIENTES, DEUDAS) ---
+                    
+                    // Beneficios Pendientes
+                    const rowsPendientes = beneficiosPendientesLista.querySelectorAll(".dynamic-row");
+                    if(rowsPendientes.length > 0) document.getElementById("report-pendientes-card").style.display = "block";
+                    rowsPendientes.forEach(row => {
+                        const tipoEl = row.querySelector(".pendiente-tipo");
+                        const tipo = tipoEl.value;
+                        const tipoTexto = tipoEl.options[tipoEl.selectedIndex].text;
+                        const fechaCierreStr = row.querySelector(".pendiente-fecha").value;
+                        const fechaCierre = new Date(fechaCierreStr + 'T00:00:00');
+                        
+                        if (isNaN(fechaCierre.getTime())) throw new Error("Fecha inválida en Beneficios Pendientes.");
+                        if (fechaCierre < fechaIngreso || fechaCierre > fechaEgreso) throw new Error("Fecha de beneficio pendiente fuera de la relación laboral.");
+                        
+                        let salarioBasePendiente;
+                        
+                        if (modo === 'fijo') {
+                            salarioBasePendiente = getSalarioNormalParaFecha(fechaCierre, historialSalarios);
+                        } else {
+                            salarioBasePendiente = parseFloat(row.querySelector(".pendiente-promedio-salario").value) || 0;
+                            if (salarioBasePendiente <= 0) throw new Error("Promedio de salario pendiente inválido o en cero.");
+                        }
+
+                        // Reporte de Entrada
+                        const trReport = document.createElement('tr');
+                        trReport.innerHTML = `
+                            <td>${tipoTexto}</td>
+                            <td>${new Date(fechaCierreStr + 'T00:00:00').toLocaleDateString()}</td>
+                            <td>${(modo === 'fijo') ? 'N/A (Auto)' : salarioBasePendiente.toFixed(2)}</td>
+                        `;
+                        reportPendientesTbody.appendChild(trReport);
+
+                        // Cálculo
+                        const antiguedadEnFecha = Math.floor((fechaCierre - fechaIngreso) / (1000 * 60 * 60 * 24 * 365.25));
+                        let montoPendiente = 0;
+                        let diasPagar = 0;
+                        let conceptoNombre = "";
+
+                        if (tipo === 'utilidades') {
+                            diasPagar = diasUtilidadesBase;
+                            montoPendiente = (salarioBasePendiente / 30) * diasPagar;
+                            conceptoNombre = `Utilidades ${fechaCierre.getFullYear()}`;
+                        } else if (tipo === 'vacaciones') {
+                            const anosVac = Math.max(0, antiguedadEnFecha - 1); 
+                            const diasVac = diasVacacionesBase + Math.min(anosVac, 15); 
+                            const diasBono = Math.min(diasBonoBase + anosVac, 30);
+                            
+                            diasPagar = diasVac + diasBono;
+                            montoPendiente = (salarioBasePendiente / 30) * diasPagar;
+                            conceptoNombre = `Vac/Bono (${antiguedadEnFecha} años)`;
+                        }
+
+                        totalBeneficiosPendientes += montoPendiente;
+                        
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>${conceptoNombre}</td>
+                            <td>${salarioBasePendiente.toFixed(2)}</td>
+                            <td>${diasPagar}</td>
+                            <td>${montoPendiente.toFixed(2)}</td>
+                        `;
+                        pendientesResultsTbody.appendChild(tr);
+                    });
+
+                    if (totalBeneficiosPendientes > 0) {
+                        detallePendientesContainer.style.display = "block";
+                        filaPendientes.style.display = "table-row";
+                    }
+                    
+                    // Deudas Adicionales
+                    const rowsDeudas = deudasAdicionalesLista.querySelectorAll(".dynamic-row");
+                    if(rowsDeudas.length > 0) document.getElementById("report-deudas-card").style.display = "block";
+
+                    rowsDeudas.forEach(row => {
+                        const tipoEl = row.querySelector(".deuda-tipo");
+                        const tipo = tipoEl.value;
+                        const tipoTexto = tipoEl.options[tipoEl.selectedIndex].text;
+                        const fechaStr = row.querySelector(".deuda-fecha").value;
+                        const fecha = new Date(fechaStr + 'T00:00:00');
+                        const cantidad = parseFloat(row.querySelector(".deuda-cantidad").value) || 0;
+
+                        if (isNaN(fecha.getTime())) throw new Error("Fecha inválida en Deudas Adicionales.");
+                        if (fecha < fechaIngreso || fecha > fechaEgreso) throw new Error("Fecha de deuda adicional fuera de la relación laboral.");
+                        if (cantidad <= 0) throw new Error("Cantidad inválida en Deudas Adicionales.");
+
+                        let salarioBaseDeuda;
+
+                        if (modo === 'fijo') {
+                            salarioBaseDeuda = getSalarioNormalParaFecha(fecha, historialSalarios);
+                        } else {
+                            salarioBaseDeuda = parseFloat(row.querySelector(".deuda-salario-base").value) || 0;
+                            if (salarioBaseDeuda <= 0) throw new Error("Salario Normal para deuda adicional inválido o en cero.");
+                        }
+
+                        // Reporte de Entrada
+                        const trReport = document.createElement('tr');
+                        trReport.innerHTML = `
+                            <td>${tipoTexto}</td>
+                            <td>${new Date(fechaStr + 'T00:00:00').toLocaleDateString()}</td>
+                            <td>${cantidad}</td>
+                            <td>${(modo === 'fijo') ? 'N/A (Auto)' : salarioBaseDeuda.toFixed(2)}</td>
+                        `;
+                        reportDeudasTbody.appendChild(trReport);
+
+                        // Cálculo
+                        const salarioDiario = salarioBaseDeuda / 30;
+                        const valorHora = salarioDiario / 8;
+                        let montoDeuda = 0;
+                        let conceptoNombre = "";
+
+                        switch (tipo) {
+                            case 'he_diurna':
+                                montoDeuda = (valorHora * 1.5) * cantidad;
+                                conceptoNombre = `HE Diurnas (${fecha.toLocaleDateString()})`;
+                                break;
+                            case 'he_nocturna':
+                                const valorHoraNocturna = valorHora * 1.3;
+                                montoDeuda = (valorHoraNocturna * 1.5) * cantidad;
+                                conceptoNombre = `HE Nocturnas (${fecha.toLocaleDateString()})`;
+                                break;
+                            case 'descanso':
+                                montoDeuda = (salarioDiario * 1.5) * cantidad;
+                                conceptoNombre = `Días Descanso (${fecha.toLocaleDateString()})`;
+                                break;
+                            case 'feriado':
+                                montoDeuda = (salarioDiario * 1.5) * cantidad;
+                                conceptoNombre = `Días Feriados (${fecha.toLocaleDateString()})`;
+                                break;
+                        }
+
+                        totalDeudasAdicionales += montoDeuda;
+
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td>${conceptoNombre}</td>
+                            <td>${salarioBaseDeuda.toFixed(2)}</td>
+                            <td>${cantidad}</td>
+                            <td>${montoDeuda.toFixed(2)}</td>
+                        `;
+                        deudasResultsTbody.appendChild(tr);
+                    });
+                    
+                    if (totalDeudasAdicionales > 0) {
+                        detalleDeudasContainer.style.display = "block";
+                        filaDeudas.style.display = "table-row";
+                    }
+                    
+                    // --- Popular Bases de Cálculo (Mensual y Diario) ---
+                    const baseSalarioNormalDiario = baseSalarioNormal / 30;
+                    const baseSalarioIntegralDiario = baseSalarioIntegral / 30;
+                    
+                    baseSalarioNormalEl.textContent = baseSalarioNormal.toFixed(2);
+                    baseSalarioIntegralEl.textContent = baseSalarioIntegral.toFixed(2);
+                    baseSalarioNormalDiarioEl.textContent = baseSalarioNormalDiario.toFixed(2);
+                    baseSalarioIntegralDiarioEl.textContent = baseSalarioIntegralDiario.toFixed(2);
+                    
+                    // Rellenar tablas ocultas de Excel
+                    excelSalarioDiarioNormal.textContent = baseSalarioNormalDiario.toFixed(2);
+                    excelSalarioDiarioIntegral.textContent = baseSalarioIntegralDiario.toFixed(2);
+                    excelSalarioMensualNormal.textContent = baseSalarioNormal.toFixed(2);
+                    excelSalarioMensualIntegral.textContent = baseSalarioIntegral.toFixed(2);
+
+                    
+                    if (causaTerminacion === 'despido_justificado') {
+                        montoUtilidades = 0;
+                        montoVacaciones = 0;
+                        montoBonoVacacional = 0;
+                    }
+                    
+                    resUtilidades.textContent = montoUtilidades.toFixed(2);
+                    resVacaciones.textContent = montoVacaciones.toFixed(2);
+                    resBonoVacacional.textContent = montoBonoVacacional.toFixed(2);
+                    
+                    // --- NUEVO (Mejora 3): Poblar detalle de cálculo de fracciones ---
+                    const diasVacacionesAno = diasVacacionesBase + Math.min(anosCompletos, 15);
+                    const diasBonoAno = Math.min(diasBonoBase + anosCompletos, 30);
+                    document.getElementById('frac-utilidades-calc').textContent = `Cálculo: (${baseSalarioNormal.toFixed(2)} / 30 * ${diasUtilidadesBase} / 12) * ${mesesFraccionUltimoAno} meses`;
+                    document.getElementById('frac-vacaciones-calc').textContent = `Cálculo: (${baseSalarioNormal.toFixed(2)} / 30 * ${diasVacacionesAno} / 12) * ${mesesFraccionUltimoAno} meses`;
+                    document.getElementById('frac-bono-vacacional-calc').textContent = `Cálculo: (${baseSalarioNormal.toFixed(2)} / 30 * ${diasBonoAno} / 12) * ${mesesFraccionUltimoAno} meses`;
+
+                    
+                    totalCalculado += montoUtilidades + montoVacaciones + montoBonoVacacional;
+                    totalCalculado += montoIntereses;
+
+                    let diasLiteralB = 0;
+                    if (anosCompletos > 1) {
+                        diasLiteralB = Math.min((anosCompletos - 1) * 2, 30);
+                    }
+                    const montoLiteralB = diasLiteralB * baseSalarioIntegralDiario;
+                    
+                    let anosParaLiteralC = anosCompletos;
+                    if (mesesFraccionUltimoAno > 6) anosParaLiteralC += 1;
+                    const diasLiteralC = Math.min(anosParaLiteralC * 30, 150);
+                    const montoLiteralC = diasLiteralC * baseSalarioIntegralDiario;
+
+                    // --- Mejora 2: Doble Cálculo ---
+                    const garantiaAcumulada = montoLiteralA + montoLiteralB;
+                    const garantiaAlCese = montoLiteralC;
+                    const montoTotalAntiguedad = Math.max(garantiaAcumulada, garantiaAlCese);
+                    totalCalculado += montoTotalAntiguedad;
+
+                    let montoIndemnizacionAdicional = 0;
+                    if (causaTerminacion === 'despido_injustificado' ||
+                        causaTerminacion === 'retiro_justificado' ||
+                        causaTerminacion === 'causas_ajenas') 
+                    {
+                        const diasIndemnizacion = diasLiteralC; 
+                        montoIndemnizacionAdicional = diasIndemnizacion * baseSalarioIntegralDiario;
+                        totalCalculado += montoIndemnizacionAdicional; 
+                        filaIndemnizacion.style.display = 'table-row'; 
+                    } else {
+                        filaIndemnizacion.style.display = 'none'; 
+                    }
+                    
+                    totalCalculado += totalBeneficiosPendientes;
+                    totalCalculado += totalDeudasAdicionales;
+                    
+                    totalCalculado -= totalAnticipos;
+
+                    resTotalPendientes.textContent = totalBeneficiosPendientes.toFixed(2);
+                    resTotalDeudas.textContent = totalDeudasAdicionales.toFixed(2);
+                    resTotalAnticipos.textContent = `-${totalAnticipos.toFixed(2)}`; 
+
+                    // --- Mejora 2: Poblar la tabla de resultados ---
+                    resGarantiaAcumulada.textContent = garantiaAcumulada.toFixed(2);
+                    resGarantiaCese.textContent = garantiaAlCese.toFixed(2);
+                    resTotalAntiguedad.textContent = montoTotalAntiguedad.toFixed(2);
+                    resIndemnizacion.textContent = montoIndemnizacionAdicional.toFixed(2);
+                    
+                    const currencySymbol = (moneda === 'usd') ? "USD" : "Bs.";
+                    totalPagar.innerHTML = `${totalCalculado.toFixed(2)} <span class="currency-symbol">${currencySymbol}</span>`;
+                    
+                    reportInputSummary.style.display = "flex";
+
+                    // Rellenar tablas de totales ocultas para Excel (Mejora 2)
+                    document.getElementById("excel-res-garantia-acumulada").textContent = garantiaAcumulada.toFixed(2);
+                    document.getElementById("excel-res-garantia-cese").textContent = garantiaAlCese.toFixed(2);
+                    document.getElementById("excel-res-total-antiguedad").textContent = montoTotalAntiguedad.toFixed(2);
+                    document.getElementById("excel-res-utilidades").textContent = montoUtilidades.toFixed(2);
+                    document.getElementById("excel-res-vacaciones").textContent = montoVacaciones.toFixed(2);
+                    document.getElementById("excel-res-bono-vacacional").textContent = montoBonoVacacional.toFixed(2);
+                    document.getElementById("excel-res-intereses").textContent = montoIntereses.toFixed(2);
+                    document.getElementById("excel-res-total-pendientes").textContent = totalBeneficiosPendientes.toFixed(2);
+                    document.getElementById("excel-res-total-deudas").textContent = totalDeudasAdicionales.toFixed(2);
+                    document.getElementById("excel-res-total-anticipos").textContent = `-${totalAnticipos.toFixed(2)}`;
+                    document.getElementById("excel-res-indemnizacion").textContent = montoIndemnizacionAdicional.toFixed(2);
+                    document.getElementById("excel-total-pagar").textContent = totalCalculado.toFixed(2);
+                    
+                    // --- RENDERIZAR GRÁFICOS ---
+                    renderizarGraficos(montoTotalAntiguedad, montoIntereses, totalBeneficiosPendientes, totalDeudasAdicionales, historialIntereses);
+
+                    statusBar.textContent = "Cálculo completado exitosamente.";
+
+                } catch (error) {
+                    statusBar.textContent = "Error: " + error.message;
+                    console.error(error);
+                    reportInputSummary.style.display = "none";
+                }
+            });
+
+            // --- 2. MANEJADOR DE EVENTO: "LIMPIAR" (reset) ---
+            form.addEventListener("reset", function(event) {
+                limpiarFormularioCompleto();
+            });
+            
+            // --- 3. MANEJADOR DE EVENTO: "DESCARGAR PDF" ---
+            btnPDF.addEventListener("click", function() {
+                if (document.getElementById("report-input-summary").style.display === "none") {
+                    alert("Por favor, ejecute el cálculo antes de intentar imprimir el reporte.");
+                    return;
+                }
+                window.print();
+            });
+
+            // --- 4. MANEJADOR DE EVENTO: TIEMPO DE SERVICIO EN VIVO (MEJORA 2) ---
+            fechaIngresoInput.addEventListener('change', updateLiveTimeService);
+            fechaEgresoInput.addEventListener('change', updateLiveTimeService);
+
+            function updateLiveTimeService() {
+                const ingresoStr = fechaIngresoInput.value;
+                const egresoStr = fechaEgresoInput.value;
+                const displayEl = document.getElementById('live-time-service');
+
+                if (!ingresoStr || !egresoStr) {
+                    displayEl.textContent = "";
+                    return;
+                }
+
+                try {
+                    const d1 = new Date(ingresoStr + 'T00:00:00');
+                    const d2 = new Date(egresoStr + 'T00:00:00');
+
+                    if (isNaN(d1.getTime()) || isNaN(d2.getTime())) {
+                        displayEl.textContent = "";
+                        return;
+                    }
+                    
+                    if (d1 >= d2) {
+                        displayEl.textContent = "La fecha de egreso debe ser posterior a la de ingreso.";
+                        return;
+                    }
+
+                    let years = d2.getFullYear() - d1.getFullYear();
+                    let months = d2.getMonth() - d1.getMonth();
+                    let days = d2.getDate() - d1.getDate();
+
+                    if (days < 0) {
+                        months--;
+                        // Obtener el último día del mes anterior al de egreso
+                        days += new Date(d2.getFullYear(), d2.getMonth(), 0).getDate();
+                    }
+                    if (months < 0) {
+                        years--;
+                        months += 12;
+                    }
+                    
+                    displayEl.textContent = `Tiempo de Servicio: ${years} años, ${months} meses y ${days} días.`;
+                } catch (e) {
+                    displayEl.textContent = ""; // Limpiar si las fechas son inválidas
+                }
+            }
+
+
+            // --- (FUNCIONES DE DESCARGA EXCEL Y WORD ELIMINADAS) ---
+            
+
+            // --- Funciones de Cálculo y Limpieza (Mantenidas) ---
+
+            function limpiarTablasDeResumen() {
+                reportNombre.textContent = "";
+                reportApellido.textContent = "";
+                reportCedula.textContent = "";
+                reportFechaNacimiento.textContent = "";
+                reportDomicilio.textContent = "";
+                reportFechaIngreso.textContent = "";
+                reportFechaEgreso.textContent = "";
+                reportCausa.textContent = "";
+                
+                reportRazonSocial.textContent = "";
+                reportRifCedula.textContent = "";
+                reportDireccionPatrono.textContent = "";
+
+                reportMoneda.textContent = "";
+                reportTipoSalario.textContent = "";
+                reportDiasUtilidades.textContent = "";
+                reportDiasVacaciones.textContent = "";
+                reportDiasBonoVac.textContent = "";
+                reportAliquotaUtilidad.textContent = "";
+                reportAliquotaBono.textContent = "";
+                reportTasaInteresTipo.textContent = "";
+                reportTasaInteresNota.style.display = "none";
+                
+                reportSalariosTbody.innerHTML = "";
+                reportSalariosPromTbody.innerHTML = "";
+                reportPendientesTbody.innerHTML = "";
+                reportDeudasTbody.innerHTML = "";
+                reportAnticiposTbody.innerHTML = "";
+                reportInteresesTbody.innerHTML = "";
+                reportAntiguedadTbody.innerHTML = ""; // <-- NUEVO (Mejora 1)
+                
+                // Destruir gráficos anteriores
+                if (chartResultados) {
+                    chartResultados.destroy();
+                    chartResultados = null;
+                }
+                if (chartIntereses) {
+                    chartIntereses.destroy();
+                    chartIntereses = null;
+                }
+                document.getElementById("report-charts-card").style.display = "none";
+                document.getElementById("grafico-intereses-container").style.display = "none";
+                document.getElementById("report-antiguedad-card").style.display = "none"; // <-- NUEVO (Mejora 1)
+                document.getElementById("report-tasa-interes-fallback-nota").style.display = "none"; // <-- NUEVO (Mejora 3)
+
+                
+                reportInputSummary.querySelectorAll(".report-summary-card").forEach(card => card.style.display = "none");
+            }
+            
+
+            function limpiarFormularioCompleto() {
+                // Limpiar resultados (Mejora 2)
+                resGarantiaAcumulada.textContent = "0.00";
+                resGarantiaCese.textContent = "0.00";
+                resTotalAntiguedad.textContent = "0.00";
+                resUtilidades.textContent = "0.00";
+                resVacaciones.textContent = "0.00";
+                resBonoVacacional.textContent = "0.00";
+                resIntereses.textContent = "0.00";
+                resIndemnizacion.textContent = "0.00"; 
+                filaIndemnizacion.style.display = 'none'; 
+                
+                baseSalarioNormalEl.textContent = "0.00";
+                baseSalarioIntegralEl.textContent = "0.00";
+                baseSalarioNormalDiarioEl.textContent = "0.00";
+                baseSalarioIntegralDiarioEl.textContent = "0.00";
+                
+                pendientesResultsTbody.innerHTML = "";
+                detallePendientesContainer.style.display = "none";
+                resTotalPendientes.textContent = "0.00";
+                filaPendientes.style.display = "none";
+
+                deudasResultsTbody.innerHTML = "";
+                detalleDeudasContainer.style.display = "none";
+                resTotalDeudas.textContent = "0.00";
+                filaDeudas.style.display = "none";
+
+                anticiposResultsTbody.innerHTML = "";
+                detalleAnticiposContainer.style.display = "none";
+                resTotalAnticipos.textContent = "0.00";
+                filaAnticipos.style.display = "none";
+                
+                salariosNormalHistorialLista.innerHTML = "";
+                salariosNormalPromedioLista.innerHTML = "";
+                beneficiosPendientesLista.innerHTML = ""; 
+                deudasAdicionalesLista.innerHTML = ""; 
+                anticiposLista.innerHTML = ""; 
+                rowCount = 0;
+                
+                tipoSalarioSelect.value = "fijo";
+                monedaSelect.value = "bs";
+                
+                modoFijoContainers.forEach(el => {
+                    el.style.display = el.tagName === 'DIV' ? 'flex' : 'block';
+                });
+                modoVariableContainers.forEach(el => {
+                    el.style.display = 'none';
+                });
+                
+                totalPagar.innerHTML = '0.00 <span class="currency-symbol">Bs.</span>';
+                document.getElementById('live-time-service').textContent = "";
+                
+                reportInputSummary.style.display = "none";
+                limpiarTablasDeResumen();
+                
+                statusBar.textContent = "Formulario limpiado. Listo para ingresar datos...";
+            }
+
+            function inicializarVista() {
+                filaIndemnizacion.style.display = 'none'; 
+                filaPendientes.style.display = 'none';
+                filaDeudas.style.display = 'none';
+                filaAnticipos.style.display = 'none'; 
+                
+                detallePendientesContainer.style.display = 'none';
+                detalleDeudasContainer.style.display = 'none';
+                detalleAnticiposContainer.style.display = 'none'; 
+                
+                modoVariableContainers.forEach(el => {
+                    el.style.display = 'none';
+                });
+
+                basesCalculoNota.style.display = 'block';
+                reportTitleEl.style.display = 'none';
+                reportInputSummary.style.display = "none"; 
+            }
+            
+            inicializarVista();
+
+            // --- *** NUEVO: FUNCIONES DE GRÁFICOS (Definición Añadida) *** ---
+            
+            /**
+             * Renderiza los gráficos de resultados e intereses.
+             */
+            function renderizarGraficos(totalAntiguedad, totalIntereses, totalPendientes, totalDeudas, historialIntereses) {
+                // Destruir gráficos anteriores si existen (para recálculo)
+                if (chartResultados) {
+                    chartResultados.destroy();
+                }
+                if (chartIntereses) {
+                    chartIntereses.destroy();
+                }
+
+                document.getElementById("report-charts-card").style.display = 'block';
+                const currencySymbol = (monedaSelect.value === 'usd') ? 'USD' : 'Bs.';
+
+                // 1. Gráfico de Dona (Composición de Asignaciones)
+                const ctxResultados = document.getElementById('graficoResultados').getContext('2d');
+                chartResultados = new Chart(ctxResultados, {
+                    type: 'doughnut',
+                    data: {
+                        labels: [
+                            'Garantía Antigüedad', 
+                            'Intereses (Art. 143)', 
+                            'Beneficios Pendientes', 
+                            'Deudas Adicionales'
+                        ],
+                        datasets: [{
+                            label: `Composición de Asignaciones (${currencySymbol})`,
+                            data: [totalAntiguedad, totalIntereses, totalPendientes, totalDeudas],
+                            backgroundColor: [
+                                'rgba(0, 77, 64, 0.8)',  // Verde Oscuro
+                                'rgba(0, 121, 107, 0.8)', // Verde
+                                'rgba(255, 159, 64, 0.8)', // Naranja
+                                'rgba(255, 99, 132, 0.8)'  // Rojo
+                            ],
+                            borderColor: '#fff',
+                            borderWidth: 2
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                            }
+                        },
+                        animation: {
+                            duration: 0 // Desactivar animación para impresión
+                        }
+                    }
+                });
+
+                // 2. Gráfico de Intereses (Barras)
+                const graficoInteresesContainer = document.getElementById('grafico-intereses-container');
+                const ctxIntereses = document.getElementById('graficoInteresesHistorial').getContext('2d');
+                
+                if (totalIntereses > 0 && historialIntereses && historialIntereses.length > 0) {
+                    graficoInteresesContainer.style.display = 'block';
+                    
+                    chartIntereses = new Chart(ctxIntereses, {
+                        type: 'bar',
+                        data: {
+                            labels: historialIntereses.map(item => item.fecha.toLocaleDateString('es-ES', { month: 'short', year: 'numeric' })),
+                            datasets: [{
+                                label: `Interés Generado (${currencySymbol})`,
+                                data: historialIntereses.map(item => item.interesGenerado.toFixed(2)),
+                                backgroundColor: 'rgba(23, 162, 184, 0.6)',
+                                borderColor: 'rgba(23, 162, 184, 1)',
+                                borderWidth: 1
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            scales: {
+                                y: {
+                                    beginAtZero: true
+                                }
+                            },
+                            animation: {
+                                duration: 0 // Desactivar animación
+                            }
+                        }
+                    });
+                } else {
+                    graficoInteresesContainer.style.display = 'none';
+                }
+            }
+
+
+            // Las funciones de cálculo (calcularAliquotas, popularReporteIntereses, etc.) se mantienen igual)
+            function calcularAliquotas(salarioNormalMensual, anosCompletos, diasUtilidadesBase, diasBonoBase) {
+                const salarioNormalDiario = salarioNormalMensual / 30;
+                const aliquotaUtil = (salarioNormalDiario * diasUtilidadesBase) / 360;
+                const diasBonoAno = Math.min(diasBonoBase + anosCompletos, 30);
+                const aliquotaBono = (salarioNormalDiario * diasBonoAno) / 360;
+                return { aliquotaUtil, aliquotaBono };
+            }
+
+            // *** FUNCIÓN MODIFICADA (MEJORA 1) ***
+            function popularReporteIntereses(historial) {
+                if (!historial || historial.length === 0) return;
+                reportInteresesTbody.innerHTML = "";
+                document.getElementById("report-intereses-card").style.display = "block";
+                
+                historial.forEach(item => {
+                    const tr = document.createElement('tr');
+                    const mesAnio = item.fecha.toLocaleDateString('es-ES', { year: 'numeric', month: 'short' });
+                    // Añadida la columna de Anticipo
+                    tr.innerHTML = `
+                        <td>${mesAnio}</td>
+                        <td>${item.abonoMensual.toFixed(2)}</td>
+                        <td>${item.anticipo.toFixed(2)}</td>
+                        <td>${item.saldoAcumulado.toFixed(2)}</td>
+                        <td>${item.tasaAnual.toFixed(2)}</td>
+                        <td>${item.interesGenerado.toFixed(2)}</td>
+                    `;
+                    reportInteresesTbody.appendChild(tr);
+                });
+            }
+
+            // *** NUEVA FUNCIÓN (MEJORA 1) ***
+            function popularReporteAntiguedad(historial) {
+                if (!historial || historial.length === 0) return;
+                reportAntiguedadTbody.innerHTML = "";
+                document.getElementById("report-antiguedad-card").style.display = "block";
+                
+                historial.forEach(item => {
+                    const tr = document.createElement('tr');
+                    const mesAnio = item.fecha.toLocaleDateString('es-ES', { year: 'numeric', month: 'short' });
+                    tr.innerHTML = `
+                        <td>${mesAnio}</td>
+                        <td>${item.salIntegralDiario.toFixed(2)}</td>
+                        <td>5</td>
+                        <td>${item.abono.toFixed(2)}</td>
+                    `;
+                    reportAntiguedadTbody.appendChild(tr);
+                });
+            }
+
+
+            function parseSalarioNormalHistory(ultimoSalarioNormal, diasUtilidadesBase, diasBonoBase) {
+                const history = [];
+                const rows = salariosNormalHistorialLista.querySelectorAll(".dynamic-row.salario-periodo-row");
+                reportSalariosTbody.innerHTML = "";
+                document.getElementById("report-salarios-card").style.display = "none";
+
+                rows.forEach(row => {
+                    const inicio = row.querySelector(".salario-normal-inicio").value;
+                    const fin = row.querySelector(".salario-normal-fin").value;
+                    const montoIngresado = parseFloat(row.querySelector(".salario-normal-monto").value);
+                    const factorConversion = parseFloat(row.querySelector(".salario-normal-expresion").value);
+                    const monto = montoIngresado / factorConversion; 
+                    
+                    if (inicio && fin && monto > 0) {
+                        history.push({ inicio: new Date(inicio + 'T00:00:00'), fin: new Date(fin + 'T00:00:00'), montoNormal: monto });
+                        const salarioNormalDiario = monto / 30;
+                        const aliquotaUtil = (salarioNormalDiario * diasUtilidadesBase) / 360;
+                        const aliquotaBono = (salarioNormalDiario * diasBonoBase) / 360; 
+                        const salarioIntegralDiario = salarioNormalDiario + aliquotaUtil + aliquotaBono;
+
+                        const trReport = document.createElement('tr');
+                        trReport.innerHTML = `<td>${new Date(inicio + 'T00:00:00').toLocaleDateString()}</td><td>${new Date(fin + 'T00:00:00').toLocaleDateString()}</td><td>${montoIngresado.toFixed(2)}</td><td>${salarioNormalDiario.toFixed(2)}</td><td>${aliquotaUtil.toFixed(4)}</td><td>${aliquotaBono.toFixed(4)}</td><td>${salarioIntegralDiario.toFixed(2)}</td>`;
+                        reportSalariosTbody.appendChild(trReport);
+                        document.getElementById("report-salarios-card").style.display = "block";
+                    }
+                });
+                
+                if (history.length === 0) {
+                    history.push({ inicio: new Date('1900-01-01T00:00:00'), fin: new Date('2999-12-31T00:00:00'), montoNormal: ultimoSalarioNormal });
+                } else {
+                    history.sort((a, b) => a.inicio - b.inicio);
+                }
+                return history;
+            }
+
+            function getSalarioNormalParaFecha(fecha, salarioNormalHistory) {
+                // Si el historial está vacío, usa el último salario (que es el base)
+                if (salarioNormalHistory.length === 1 && salarioNormalHistory[0].montoNormal > 0) {
+                    return salarioNormalHistory[0].montoNormal;
+                }
+
+                const periodoValido = salarioNormalHistory.find(p => fecha >= p.inicio && fecha <= p.fin);
+                if (periodoValido) return periodoValido.montoNormal;
+
+                // Fallback: si no se encuentra en el rango (ej. fecha futura), usar el más reciente
+                let mejorPeriodo = null;
+                for (const p of salarioNormalHistory) {
+                    if (p.inicio <= fecha) {
+                        mejorPeriodo = p;
+                    } else {
+                        break; 
+                    }
+                }
+                
+                if (mejorPeriodo) return mejorPeriodo.montoNormal;
+                
+                // Si la fecha es anterior al primer historial, usar el primero (o el salario base si el historial estaba vacío)
+                if(salarioNormalHistory.length > 0) return salarioNormalHistory[0].montoNormal;
+
+                throw new Error(`No se pudo determinar el salario normal para ${fecha.toLocaleDateString()}. Asegúrese de que el 'Historial de Salarios Normales' cubra esta fecha.`);
+            }
+
+            // *** FUNCIÓN MODIFICADA (MEJORA 1) ***
+            function calcularMontoLiteralA_Fijo(fechaIngreso, fechaEgreso, historialSalarios, diasUtilidadesBase, diasBonoBase) {
+                let montoTotalA = 0;
+                let historialA = []; // <-- Historial
+                let fechaActual = new Date(fechaIngreso.getTime());
+                fechaActual.setMonth(fechaActual.getMonth() + 1);
+
+                while (fechaActual <= fechaEgreso) {
+                    const anosCompletos = Math.floor((fechaActual - fechaIngreso) / (1000 * 60 * 60 * 24 * 365.25));
+                    const salarioNormalMes = getSalarioNormalParaFecha(fechaActual, historialSalarios);
+                    const aliquotas = calcularAliquotas(salarioNormalMes, anosCompletos, diasUtilidadesBase, diasBonoBase);
+                    const salarioIntegralDiario = (salarioNormalMes / 30) + aliquotas.aliquotaUtil + aliquotas.aliquotaBono;
+                    const abonoMensual = salarioIntegralDiario * 5; // 5 días de depósito
+                    
+                    montoTotalA += abonoMensual;
+                    historialA.push({
+                        fecha: new Date(fechaActual),
+                        salIntegralDiario: salarioIntegralDiario,
+                        abono: abonoMensual
+                    });
+
+                    fechaActual.setMonth(fechaActual.getMonth() + 1);
+                }
+                return { total: montoTotalA, historial: historialA };
+            }
+
+            // *** NUEVA FUNCIÓN (MEJORA 1) ***
+            function calcularMontoLiteralA_Variable(fechaIngreso, fechaEgreso, promedioSalarioIntegral) {
+                let montoTotalA = 0;
+                let historialA = [];
+                let fechaActual = new Date(fechaIngreso.getTime());
+                fechaActual.setMonth(fechaActual.getMonth() + 1);
+                
+                const salarioIntegralDiario = promedioSalarioIntegral / 30;
+                const abonoMensualFijo = salarioIntegralDiario * 5;
+
+                while (fechaActual <= fechaEgreso) {
+                    montoTotalA += abonoMensualFijo;
+                    historialA.push({
+                        fecha: new Date(fechaActual),
+                        salIntegralDiario: salarioIntegralDiario,
+                        abono: abonoMensualFijo
+                    });
+                    fechaActual.setMonth(fechaActual.getMonth() + 1);
+                }
+                return { total: montoTotalA, historial: historialA };
+            }
+
+            // *** FUNCIÓN MODIFICADA (MEJORA 1 y 3) ***
+            function calcularIntereses_Fijo(fechaIngreso, fechaEgreso, historialSalarios, tipoDeposito, diasUtilidadesBase, diasBonoBase) {
+                let saldoAcumulado = 0;
+                let interesesTotales = 0;
+                let fechaActual = new Date(fechaIngreso.getTime());
+                let ultimaTasaConocida = 0;
+                let historialIntereses = [];
+                let fallbackUsado = false; // <-- (Mejora 3)
+                
+                // Empezar a calcular desde el primer mes completo
+                fechaActual.setMonth(fechaActual.getMonth() + 1); 
+
+                while (fechaActual <= fechaEgreso) {
+                    const anosCompletos = Math.floor((fechaActual - fechaIngreso) / (1000 * 60 * 60 * 24 * 365.25));
+                    const salarioNormalMes = getSalarioNormalParaFecha(fechaActual, historialSalarios);
+                    const aliquotas = calcularAliquotas(salarioNormalMes, anosCompletos, diasUtilidadesBase, diasBonoBase);
+                    const salarioIntegralDiario = (salarioNormalMes / 30) + aliquotas.aliquotaUtil + aliquotas.aliquotaBono;
+                    const abonoMensual = salarioIntegralDiario * 5;
+                    
+                    // Buscar anticipos en este mes
+                    let anticipoDelMes = 0;
+                    anticiposNormalizados.forEach(anticipo => {
+                        if (anticipo.fecha.getFullYear() === fechaActual.getFullYear() && anticipo.fecha.getMonth() === fechaActual.getMonth()) {
+                            anticipoDelMes += anticipo.monto;
+                        }
+                    });
+
+                    saldoAcumulado += abonoMensual;
+                    saldoAcumulado -= anticipoDelMes;
+
+                    const claveTasa = `${fechaActual.getFullYear()}-${(fechaActual.getMonth() + 1).toString().padStart(2, '0')}`;
+                    const tasaResult = getTasaBCV(claveTasa, tipoDeposito, ultimaTasaConocida); // <-- (Mejora 3)
+                    const tasaAnual = tasaResult.tasa;
+                    if (tasaResult.fallback) fallbackUsado = true;
+                    
+                    if (tasaAnual > 0) ultimaTasaConocida = tasaAnual;
+                    
+                    const tasaMensual = (tasaAnual / 100) / 12;
+                    // El interés se calcula sobre el saldo al final del mes
+                    const interesGenerado = saldoAcumulado * tasaMensual;
+                    interesesTotales += interesGenerado;
+                    
+                    historialIntereses.push({
+                        fecha: new Date(fechaActual),
+                        abonoMensual: abonoMensual,
+                        anticipo: anticipoDelMes,
+                        saldoAcumulado: saldoAcumulado,
+                        tasaAnual: tasaAnual,
+                        interesGenerado: interesGenerado
+                    });
+                    
+                    fechaActual.setMonth(fechaActual.getMonth() + 1);
+                }
+                return { totalIntereses: interesesTotales, historialIntereses, fallbackUsado };
+            }
+
+            function calcularPromedioDeLista(listaContainer, inputSelector, limite) {
+                const inputs = listaContainer.querySelectorAll(inputSelector);
+                if (inputs.length === 0) return 0;
+                
+                let suma = 0;
+                let count = 0;
+                let mesCount = 1;
+                
+                reportSalariosPromTbody.innerHTML = "";
+                document.getElementById("report-salarios-prom-card").style.display = "none";
+
+                for(let i = 0; i < inputs.length; i++) {
+                    const monto = parseFloat(inputs[i].value);
+                    if (monto > 0) {
+                        const trReport = document.createElement('tr');
+                        trReport.innerHTML = `<td>Mes ${mesCount}</td><td>${monto.toFixed(2)}</td>`;
+                        reportSalariosPromTbody.appendChild(trReport);
+                        document.getElementById("report-salarios-prom-card").style.display = "block";
+                        mesCount++;
+                    }
+
+                    if (i >= limite) continue; 
+                    
+                    if (monto > 0) {
+                        suma += monto;
+                        count++;
+                    }
+                }
+                
+                return (count > 0) ? (suma / count) : 0;
+            }
+            
+            // *** FUNCIÓN MODIFICADA (MEJORA 1 y 3) ***
+            function calcularIntereses_Variable(fechaIngreso, fechaEgreso, promedioSalarioIntegral, tipoDeposito) {
+                let saldoAcumulado = 0;
+                let interesesTotales = 0;
+                let fechaActual = new Date(fechaIngreso.getTime());
+                let ultimaTasaConocida = 0;
+                let historialIntereses = [];
+                let fallbackUsado = false; // <-- (Mejora 3)
+
+                const abonoMensualFijo = (promedioSalarioIntegral / 30) * 5;
+                fechaActual.setMonth(fechaActual.getMonth() + 1);
+
+                while (fechaActual <= fechaEgreso) {
+                    
+                    // Buscar anticipos en este mes
+                    let anticipoDelMes = 0;
+                    anticiposNormalizados.forEach(anticipo => {
+                        if (anticipo.fecha.getFullYear() === fechaActual.getFullYear() && anticipo.fecha.getMonth() === fechaActual.getMonth()) {
+                            anticipoDelMes += anticipo.monto;
+                        }
+                    });
+                    
+                    saldoAcumulado += abonoMensualFijo;
+                    saldoAcumulado -= anticipoDelMes;
+                    
+                    const claveTasa = `${fechaActual.getFullYear()}-${(fechaActual.getMonth() + 1).toString().padStart(2, '0')}`;
+                    const tasaResult = getTasaBCV(claveTasa, tipoDeposito, ultimaTasaConocida); // <-- (Mejora 3)
+                    const tasaAnual = tasaResult.tasa;
+                    if (tasaResult.fallback) fallbackUsado = true;
+
+                    if (tasaAnual > 0) ultimaTasaConocida = tasaAnual;
+                    
+                    const tasaMensual = (tasaAnual / 100) / 12; 
+                    const interesGenerado = saldoAcumulado * tasaMensual;
+                    interesesTotales += interesGenerado;
+                    
+                    historialIntereses.push({
+                        fecha: new Date(fechaActual),
+                        abonoMensual: abonoMensualFijo,
+                        anticipo: anticipoDelMes,
+                        saldoAcumulado: saldoAcumulado,
+                        tasaAnual: tasaAnual,
+                        interesGenerado: interesGenerado
+                    });
+
+                    fechaActual.setMonth(fechaActual.getMonth() + 1);
+                }
+                return { totalIntereses: interesesTotales, historialIntereses, fallbackUsado };
+            }
+            
+            // *** FUNCIÓN MODIFICADA (MEJORA 3) ***
+            function getTasaBCV(claveTasa, tipoDeposito, ultimaTasaConocida) {
+                if (typeof tasasBCV === 'undefined') {
+                    console.warn("ADVERTENCIA: El archivo 'tasas.js' no se pudo cargar. Los intereses no se calcularán.");
+                    return { tasa: 0, fallback: true }; // Retorna 0 y marca fallback
+                }
+                
+                const tasasDelMes = tasasBCV[claveTasa];
+                
+                if (tasasDelMes) {
+                    const tasa = (tipoDeposito === 'empresa') ? tasasDelMes.activa : tasasDelMes.promedio;
+                    return { tasa: tasa, fallback: false };
+                } else if (ultimaTasaConocida !== 0) {
+                    console.warn(`Advertencia: No se encontró tasa para ${claveTasa}. Usando última tasa: ${ultimaTasaConocida}%`);
+                    return { tasa: ultimaTasaConocida, fallback: true };
+                } else {
+                    const sortedKeys = Object.keys(tasasBCV).sort().reverse();
+                    if(sortedKeys.length > 0) {
+                        const lastKey = sortedKeys[0];
+                        const lastTasa = tasasBCV[lastKey];
+                        const tasaUsada = (tipoDeposito === 'empresa') ? lastTasa.activa : lastTasa.promedio;
+                        console.warn(`Advertencia: No se encontró tasa para ${claveTasa}. Usando última tasa conocida: ${tasaUsada}% (de ${lastKey})`);
+                        return { tasa: tasaUsada, fallback: true };
+                    }
+                    console.error(`No se encontró tasa para ${claveTasa} y no hay historial de tasas.`);
+                    return { tasa: 0, fallback: true };
+                }
+            }
+        });
+    </script>
+
+</body>
+</html>
